@@ -42,6 +42,7 @@ tr.sel td{background:var(--line)}
 .pill.RESERVED,.pill.PENDING,.pill.OPEN{background:#fef3c7;color:#92400e}.pill.CHECKED_IN,.pill.OCCUPIED{background:#dbeafe;color:#1e40af}
 .pill.CHECKED_OUT,.pill.DONE,.pill.RESOLVED,.pill.AVAILABLE{background:#dcfce7;color:#166534}.pill.CANCELLED,.pill.OUT_OF_ORDER,.pill.URGENT,.pill.HIGH{background:#fee2e2;color:#991b1b}.pill.DIRTY{background:#ffedd5;color:#9a3412}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cal td.hc{vertical-align:top;height:auto;min-height:40px;min-width:100px;cursor:pointer;text-align:left}.hch{font-size:11px;border-radius:4px;padding:1px 4px;margin:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;cursor:pointer}.hch.PROVISIONAL{background:#fef3c7;color:#92400e}.hch.CONFIRMED{background:#dbeafe;color:#1e40af}.hch.DONE{background:#dcfce7;color:#166534}.lg i.don{background:#dcfce7}.lg i.hp{background:#fef3c7}.lg i.hcn{background:#dbeafe}
 .cal{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}.cal table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}.cal th,.cal td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;height:34px;min-width:44px;text-align:center}.cal th.cr{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;padding:4px 8px;min-width:112px;font-weight:400}.cal th.cd{padding:3px 2px;background:var(--card);font-weight:400;line-height:1.1}.cal th.cd small{display:block;color:var(--mute);font-size:10px}.cal th.cd.we,.cal td.ce.we{background:rgba(0,0,0,.03)}.cal .today{background:rgba(59,130,246,.12)}.cal td.ce{cursor:pointer}.cal td.ce:hover{background:rgba(34,197,94,.18)}.cal td.cb{cursor:pointer;color:#0b2545;font-weight:600;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;border-radius:6px}.cal td.cb.res{background:#bfdbfe}.cal td.cb.in{background:#bbf7d0}.cal td.cb.over{background:#fecaca}.cal tr.ooo th.cr{background:#fee2e2}.cal tr.sum td,.cal tr.sum th{background:rgba(0,0,0,.03);height:28px}.cal td.full{color:#b42318;font-weight:700}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}.lg i.res{background:#bfdbfe}.lg i.in{background:#bbf7d0}.lg i.over{background:#fecaca}
 .room{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer}.room b{font-size:20px}.room small{display:block;color:var(--mute)}
 .room.AVAILABLE{border-color:#22c55e}.room.OCCUPIED{border-color:#3b82f6}.room.DIRTY{border-color:#f97316}.room.OUT_OF_ORDER{border-color:#ef4444;opacity:.85}
@@ -330,6 +331,7 @@ function navPages0() {
   if (has('DASH')) p.push(['dashboard', 'Dashboard']);
   if (has('BOOKINGS', 'BOOKINGS_VIEW', 'ASSIGN')) { p.push(['bookings', 'Bookings']); p.push(['calendar', 'Calendar']); }
   if (has('ROOMS')) p.push(['rooms', 'Rooms']);
+  if (has('HALLS') || has('HALL_SETUP')) p.push(['halls', 'Halls']);
   if (has('REGISTRATION')) p.push(['registration', 'Registration']);
   if (has('ASSIGN')) p.push(['assign', 'Room assignment']);
   if (has('GUESTS')) p.push(['guests', 'Guests']);
@@ -343,7 +345,7 @@ function navPages0() {
   if (has('FOOD_STORE') || has('FOOD_KITCHEN')) p.push(['food', 'Food store']);
   if (has('STAFF') || has('CONTRACTS') || has('LEAVE') || has('ROSTER')) p.push(['hr', 'Staff and HR']);
   if (has('HANDOVER')) p.push(['handover', 'Handover']);
-  if (has('REPORTS') || has('HR_REPORTS') || has('LAUNDRY') || has('FOOD_STORE') || has('MAINT') || has('INVENTORY') || has('PURCHASE_APPROVE') || has('LOST_FOUND')) p.push(['reports', 'Reports']);
+  if (has('REPORTS') || has('HALLS') || has('HR_REPORTS') || has('LAUNDRY') || has('FOOD_STORE') || has('MAINT') || has('INVENTORY') || has('PURCHASE_APPROVE') || has('LOST_FOUND')) p.push(['reports', 'Reports']);
   if (has('USERS') || has('ACCESS') || has('AUDIT') || has('SETTINGS') || has('MENU')) p.push(['admin', 'Admin']);
   return p;
 }
@@ -1069,6 +1071,148 @@ async function roomCheckDialog(roomId, done) {
 async function roomChecksTab(body) {
   var rows = await call('roomChecks', {}), cost = rows.length && rows[0].loss !== undefined;
   body.innerHTML = '<p class="hint">Every room check, newest first.</p><div class="card">' + table([{ h: 'When', k: 'at' }, { h: 'Room', k: 'room' }, { h: 'By', k: 'by' }, { h: 'Found', f: function (r) { return r.what ? esc(r.what) : '<span class="hint">all in place</span>'; } }, { h: 'Charged to guest', n: 1, f: function (r) { return r.charged ? money(r.charged) : ''; } }].concat(cost ? [{ h: 'Loss at cost', n: 1, f: function (r) { return r.loss ? money(r.loss) : ''; } }] : []).concat([{ h: 'Note', k: 'note' }]), rows, { empty: 'No room checks yet.' }) + '</div>';
+}
+
+// ====================================================================
+// CONFERENCE HALLS (Stage 37)
+// ====================================================================
+var HALL_SETUPS = ['', 'Theatre', 'Classroom', 'U-shape', 'Boardroom', 'Banquet (round tables)', 'Cocktail', 'Other'];
+var HALL_BASES = [['DAY', 'Per day'], ['HALF', 'Per half day'], ['HOUR', 'Per hour'], ['FIXED', 'Agreed total price']];
+var HALL_STATUS = { PROVISIONAL: 'PENDING', CONFIRMED: 'CHECKED_IN', DONE: 'DONE', CANCELLED: 'CANCELLED' };
+var hallPill = function (s) { return pillL(HALL_STATUS[s] || s, s === 'PROVISIONAL' ? 'Provisional' : s === 'CONFIRMED' ? 'Confirmed' : s === 'DONE' ? 'Finished' : s === 'CANCELLED' ? 'Cancelled' : s); };
+function hallUnitsJs(basis, tf, tt, days) { var m = function (s) { return +s.slice(0, 2) * 60 + +s.slice(3, 5); }; if (basis === 'HOUR') return tf && tt && m(tt) > m(tf) ? Math.round((m(tt) - m(tf)) / 60 * days * 100) / 100 : 0; return basis === 'FIXED' ? 1 : days; }
+
+PAGES.halls = async function (el) {
+  var canB = has('HALLS'), canS = has('HALL_SETUP'), tabs = (canB ? [['grid', 'Calendar'], ['list', 'Bookings']] : []).concat([['halls', 'Halls'], ['price', 'Price list']]), tab = pickTab('hl', tabs);
+  el.innerHTML = '<h2>Conference halls</h2>' + tabBar(tabs, tab) + '<div id="hb"></div>';
+  el.querySelector('.tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { SUB.hl = b.dataset.t; PAGES.halls(el); } };
+  var body = $('#hb', el), back = function () { PAGES.halls(el); };
+  if (tab === 'grid') return hallGridTab(el, body, back);
+  if (tab === 'list') return hallListTab(el, body, back);
+  if (tab === 'price') return hallPriceTab(body, canS, back);
+  var hs = await call('hallList');
+  body.innerHTML = (canS ? '<div class="bar"><button class="btn primary" id="ha">Add a hall</button></div>' : '') + '<div class="card">' + table([{ h: 'Hall', k: 'name' }, { h: 'Holds', n: 1, k: 'capacity' }, { h: 'Per hour', n: 1, f: function (h) { return h.rate_hour ? money(h.rate_hour) : ''; } }, { h: 'Per half day', n: 1, f: function (h) { return h.rate_half ? money(h.rate_half) : ''; } }, { h: 'Per day', n: 1, f: function (h) { return h.rate_day ? money(h.rate_day) : ''; } }, { h: 'Status', f: function (h) { return h.status === 'ACTIVE' ? pillL('AVAILABLE', 'In use') : pillL('OUT_OF_ORDER', 'Out of order'); } }, { h: 'Facilities', k: 'notes' }, { h: 'Bookings', n: 1, k: 'bookings' }].concat(canS ? [{ h: '', f: function (h) { return '<button class="btn small" data-e="' + h.id + '">Edit</button> <button class="btn small danger" data-d="' + h.id + '">Delete</button>'; } }] : []), hs, { empty: 'No halls yet.' }) + '</div>';
+  var form = function (h) { return [['name', 'Name of the hall', 'text', h.name || ''], ['capacity', 'How many people it holds', 'number', h.capacity || ''], ['rate_hour', 'Price per hour (empty = none)', 'number', h.rate_hour || ''], ['rate_half', 'Price per half day (empty = none)', 'number', h.rate_half || ''], ['rate_day', 'Price per day (empty = none)', 'number', h.rate_day || ''], ['status', 'Status', 'select', h.status || 'ACTIVE', [['ACTIVE', 'In use'], ['OUT_OF_ORDER', 'Out of order (cannot be booked)']]], ['notes', 'Facilities (stage, sound, air conditioning...)', 'text', h.notes || '']]; };
+  var save = function (id) { return function (g) { return call('hallSave', { id: id, name: g('name'), capacity: g('capacity'), rate_hour: g('rate_hour'), rate_half: g('rate_half'), rate_day: g('rate_day'), status: g('status'), notes: g('notes') }).then(function () { toast('Saved.'); back(); }); }; };
+  if (canS) {
+    $('#ha', body).onclick = function () { ask('New hall', form({}), save(0)); };
+    body.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { var h = hs.filter(function (x) { return x.id === +b.dataset.e; })[0]; ask('Edit ' + h.name, form(h), save(h.id)); }; });
+    body.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { sure('Delete this hall? This cannot be undone.', function () { return call('hallDelete', +b.dataset.d).then(function () { toast('Deleted.'); back(); }); }, 'Delete'); }; });
+  }
+};
+
+async function hallPriceTab(body, canS, back) {
+  var xs = await call('hallExtras', true);
+  body.innerHTML = '<p class="hint">Services that can be added to a hall booking: projector, lunch per person, tea break, decoration...</p>' + (canS ? '<div class="bar"><button class="btn primary" id="xa">Add a service</button></div>' : '') + '<div class="card">' + table([{ h: 'Service', k: 'name' }, { h: 'Per', k: 'unit' }, { h: 'Price', n: 1, f: function (x) { return money(x.price); } }, { h: 'Status', f: function (x) { return x.active ? '' : '<span class="hint">hidden</span>'; } }].concat(canS ? [{ h: '', f: function (x) { return '<button class="btn small" data-e="' + x.id + '">Edit</button> <button class="btn small" data-t="' + x.id + '">' + (x.active ? 'Hide' : 'Show') + '</button>'; } }] : []), xs, { empty: 'No services yet.' }) + '</div>';
+  if (!canS) return;
+  var form = function (x) { return [['name', 'Service', 'text', x.name || ''], ['unit', 'Charged per (each, person, hour...)', 'text', x.unit || 'each'], ['price', 'Price', 'number', x.price || '']]; };
+  var save = function (x) { return function (g) { return call('hallExtraSave', { id: x.id, name: g('name'), unit: g('unit'), price: g('price'), active: x.id ? x.active : 1 }).then(function () { toast('Saved.'); back(); }); }; };
+  $('#xa', body).onclick = function () { ask('New service', form({}), save({})); };
+  body.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { var x = xs.filter(function (y) { return y.id === +b.dataset.e; })[0]; ask('Edit ' + x.name, form(x), save(x)); }; });
+  body.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { var x = xs.filter(function (y) { return y.id === +b.dataset.t; })[0]; act(call('hallExtraSave', { id: x.id, name: x.name, unit: x.unit, price: x.price, active: x.active ? 0 : 1 }).then(back)); }; });
+}
+
+async function hallGridTab(el, body, back) {
+  var v = SUB.hv = SUB.hv || { from: TODAY, days: 14 }, g = await call('hallGrid', v.from, v.days), dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var head = '<tr><th class="cr">Hall</th>' + g.dates.map(function (d) { var dt = new Date(d + 'T00:00:00'); return '<th class="cd' + (d === g.today ? ' today' : '') + (dt.getDay() === 0 || dt.getDay() === 6 ? ' we' : '') + '">' + dayName[dt.getDay()] + '<br><b>' + d.slice(8) + '</b><small>' + d.slice(5, 7) + '</small></th>'; }).join('') + '</tr>';
+  var rows = g.halls.map(function (h) {
+    return '<tr class="' + (h.status !== 'ACTIVE' ? 'ooo' : '') + '"><th class="cr"><b>' + esc(h.name) + '</b> <small>' + h.capacity + ' people' + (h.status !== 'ACTIVE' ? ' - out of order' : '') + '</small></th>' + g.dates.map(function (d) {
+      var bs = g.bookings.filter(function (b) { return b.hall_id === h.id && b.date_from <= d && b.date_to >= d; }).sort(function (a, b) { return a.time_from < b.time_from ? -1 : 1; });
+      return '<td class="ce hc' + (d === g.today ? ' today' : '') + '" data-h="' + h.id + '" data-d="' + d + '">' + bs.map(function (b) { return '<div class="hch ' + b.status + '" data-b="' + b.id + '" title="' + esc(b.event_name + ' - ' + b.client_name + ' - ' + b.ref + ' - ' + b.time_from + ' to ' + b.time_to) + '">' + b.time_from.replace(/^0/, '') + '-' + b.time_to.replace(/^0/, '') + ' ' + esc(b.event_name) + '</div>'; }).join('') + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  body.innerHTML = '<div class="bar"><button class="btn" id="hp">&lsaquo; Earlier</button><button class="btn" id="hn">Later &rsaquo;</button><button class="btn" id="ht">Today</button><label>From <input type="date" id="hf" value="' + v.from + '"></label><select id="hd"><option value="7">7 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="31">31 days</option></select><span style="flex:1"></span><button class="btn primary" id="hnb">New hall booking</button></div>' +
+    '<span class="lg"><i class="hp"></i> Provisional <i class="hcn"></i> Confirmed <i class="don"></i> Finished</span>' + (g.halls.length ? '<div class="cal"><table>' + head + rows + '</table></div>' : '<p class="hint">There are no halls yet. Add halls in the Halls tab.</p>') + '<p class="hint">Tap an empty part of a day to book that hall. Tap a coloured bar to open the booking.</p>';
+  $('#hd', body).value = String(v.days);
+  var go = function (f) { v.from = f; back(); };
+  $('#hp', body).onclick = function () { go(addDays(v.from, -v.days)); }; $('#hn', body).onclick = function () { go(addDays(v.from, v.days)); }; $('#ht', body).onclick = function () { go(TODAY); };
+  $('#hf', body).onchange = function () { if ($('#hf', body).value) go($('#hf', body).value); }; $('#hd', body).onchange = function () { v.days = +$('#hd', body).value; back(); };
+  $('#hnb', body).onclick = function () { hallBookingDialog(back, null, {}); };
+  body.querySelectorAll('.hch').forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); openHall(+c.dataset.b, back); }; });
+  body.querySelectorAll('td.hc').forEach(function (td) { td.onclick = function () { hallBookingDialog(back, null, { hall: td.dataset.h, date: td.dataset.d }); }; });
+}
+
+async function hallListTab(el, body, back) {
+  var f = SUB.hf = SUB.hf || { status: 'ALL', hall: '', from: addDays(TODAY, -7), to: '', q: '' }, halls = await call('hallList'), rows = await call('hallBookings', { status: f.status, hall_id: +f.hall || 0, from: f.from, to: f.to, q: f.q });
+  var cols = [{ h: 'Ref', k: 'ref' }, { h: 'Event', k: 'event_name' }, { h: 'Client', f: function (b) { return esc(b.client_name) + (b.organisation ? '<br><small class="hint">' + esc(b.organisation) + '</small>' : ''); } }, { h: 'Hall', k: 'hall' }, { h: 'Date', f: function (b) { return esc(b.date_from === b.date_to ? b.date_from : b.date_from + ' to ' + b.date_to); } }, { h: 'Time', f: function (b) { return esc(b.time_from + '-' + b.time_to); } }, { h: 'Status', f: function (b) { return hallPill(b.status); } }, { h: 'Total', n: 1, f: function (b) { return money(b.total); } }, { h: 'Paid', n: 1, f: function (b) { return money(b.paid); } }, { h: 'Owing', n: 1, f: function (b) { return b.balance > 0.004 && b.status !== 'CANCELLED' ? '<b class="err">' + money(b.balance) + '</b>' : ''; } }, { h: '', f: function (b) { return '<button class="btn small" data-o="' + b.id + '">Open</button>'; } }];
+  body.innerHTML = '<div class="bar">' + statusFilter('hs', f.status, [['ALL', 'All'], ['PROVISIONAL', 'Provisional'], ['CONFIRMED', 'Confirmed'], ['DONE', 'Finished'], ['CANCELLED', 'Cancelled']]) + '<select id="hh"><option value="">All halls</option>' + halls.map(function (h) { return '<option value="' + h.id + '"' + (String(h.id) === String(f.hall) ? ' selected' : '') + '>' + esc(h.name) + '</option>'; }).join('') + '</select><label>From <input type="date" id="hff" value="' + f.from + '"></label><label>To <input type="date" id="hft" value="' + f.to + '"></label><input id="hq" placeholder="Search event, client, phone, H12" value="' + esc(f.q) + '"><span style="flex:1"></span><button class="btn" id="hx">Download CSV</button><button class="btn primary" id="hnb">New hall booking</button></div><div class="card">' + table(cols, rows, { empty: 'No hall bookings match.' }) + '</div>';
+  var reload = function () { SUB.hf = { status: $('#hs', body).value, hall: $('#hh', body).value, from: $('#hff', body).value, to: $('#hft', body).value, q: $('#hq', body).value }; back(); };
+  ['hs', 'hh', 'hff', 'hft'].forEach(function (k) { $('#' + k, body).onchange = reload; }); $('#hq', body).onkeydown = function (e) { if (e.key === 'Enter') reload(); };
+  $('#hnb', body).onclick = function () { hallBookingDialog(back, null, {}); };
+  $('#hx', body).onclick = function () { csv('hall-bookings', [{ h: 'Ref', k: 'ref' }, { h: 'Event', k: 'event_name' }, { h: 'Client', k: 'client_name' }, { h: 'Organisation', k: 'organisation' }, { h: 'Phone', k: 'client_phone' }, { h: 'Hall', k: 'hall' }, { h: 'From', k: 'date_from' }, { h: 'To', k: 'date_to' }, { h: 'Start', k: 'time_from' }, { h: 'End', k: 'time_to' }, { h: 'Status', k: 'status' }, { h: 'Total', k: 'total' }, { h: 'Paid', k: 'paid' }, { h: 'Owing', k: 'balance' }], rows); };
+  body.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { openHall(+b.dataset.o, back); }; });
+}
+
+/** New booking (b = null) or edit (b = booking). pre = { hall, date } from the calendar. */
+async function hallBookingDialog(done, b, pre) {
+  var halls = (await call('hallList')).filter(function (h) { return h.status === 'ACTIVE' || (b && h.id === b.hall_id); }); if (!halls.length) return toast('There are no halls to book yet.', true);
+  var cur = b || { hall_id: +(pre && pre.hall) || halls[0].id, date_from: (pre && pre.date) || TODAY, date_to: (pre && pre.date) || TODAY, time_from: '09:00', time_to: '17:00', basis: 'DAY', attendees: '', setup: '', event_name: '', client_name: '', client_phone: '', client_email: '', organisation: '', notes: '', rate: '' };
+  var list = [['h', 'Hall', 'select', cur.hall_id, halls.map(function (h) { return [h.id, h.name + ' (holds ' + h.capacity + ')']; })], ['ev', 'Name of the event', 'text', cur.event_name], ['cn', 'Client name', 'text', cur.client_name], ['co', 'Company / organisation', 'text', cur.organisation], ['cp', 'Phone', 'text', cur.client_phone], ['ce', 'E-mail', 'text', cur.client_email],
+    ['df', 'First day', 'date', cur.date_from], ['dt', 'Last day', 'date', cur.date_to], ['tf', 'Starts at', 'time', cur.time_from], ['tt', 'Ends at', 'time', cur.time_to], ['at', 'How many people', 'number', cur.attendees || ''], ['su', 'Seating', 'select', cur.setup, HALL_SETUPS.map(function (s) { return [s, s || '-']; })],
+    ['ba', 'Price is', 'select', cur.basis, HALL_BASES], ['pr', 'Price', 'number', cur.rate || ''], ['no', 'Notes', 'text', cur.notes]].concat(b ? [] : [['cf', 'The client has agreed: confirm the booking now', 'check', false]]);
+  var m = modal(b ? 'Change booking ' + b.ref : 'New hall booking', fields(list) + '<p id="hfree" class="hint"></p><p id="hest" class="hint"></p>', [['Cancel'], [b ? 'Save changes' : 'Make the booking', async function (mm) {
+    var g = function (k) { return val(mm, k); };
+    var id = await call('hallBookingSave', { id: b ? b.id : 0, hall_id: +g('h'), event_name: g('ev'), client_name: g('cn'), organisation: g('co'), client_phone: g('cp'), client_email: g('ce'), date_from: g('df'), date_to: g('dt'), time_from: g('tf'), time_to: g('tt'), attendees: g('at'), setup: g('su'), basis: g('ba'), rate: g('pr'), notes: g('no') });
+    if (!b && g('cf')) await call('hallConfirm', id);
+    toast(b ? 'Saved.' : 'Booked as H' + id + (g('cf') ? ' and confirmed.' : ' (provisional).')); done(); if (!b) openHall(id, done);
+  }, 'primary']]);
+  var E = function (k) { return $('#f_' + k, m.el); }, touched = !!(b && b.rate), seq = 0;
+  var hall = function () { return halls.filter(function (h) { return h.id === +E('h').value; })[0]; };
+  var defRate = function () { var h = hall(), ba = E('ba').value; return ba === 'HOUR' ? h.rate_hour : ba === 'HALF' ? h.rate_half : ba === 'DAY' ? h.rate_day : 0; };
+  var est = function () {
+    var df = E('df').value, dt = E('dt').value, days = df && dt && dt >= df ? Math.round((new Date(dt) - new Date(df)) / 864e5) + 1 : 0, u = hallUnitsJs(E('ba').value, E('tf').value, E('tt').value, days), p = +E('pr').value || 0;
+    $('#hest', m.el).textContent = u && p ? 'Hire: ' + p.toLocaleString() + ' x ' + u + ' = ' + money(Math.round(p * u * 100) / 100) + ' (extras are added afterwards).' : '';
+  };
+  var priceLock = function () { var d = defRate(); E('pr').readOnly = !!(d > 0 && !has('DISCOUNT')); E('pr').placeholder = d > 0 ? '' : 'write the price'; };
+  var free = async function () {
+    var my = ++seq, r = await call('hallFree', { date_from: E('df').value, date_to: E('dt').value, time_from: E('tf').value, time_to: E('tt').value, attendees: E('at').value, except_id: b ? b.id : 0 }).catch(function () { return []; }), box = $('#hfree', m.el); if (my !== seq || !box) return;
+    var h = r.filter(function (x) { return x.id === +E('h').value; })[0]; if (!h) { box.textContent = ''; return; }
+    var others = r.filter(function (x) { return x.free && x.fits && x.id !== h.id; }).map(function (x) { return x.name; });
+    box.innerHTML = (h.free ? '<span class="ok">' + esc(h.name) + ' is free at this time.</span>' : '<span class="err">' + esc(h.name) + ' is ' + esc(h.why) + '.</span>' + (others.length ? ' Free then: ' + esc(others.join(', ')) + '.' : '')) + (h.fits ? '' : ' <span class="err">It holds only ' + h.capacity + ' people.</span>');
+  };
+  var resetPrice = function () { if (!touched) { var d = defRate(); E('pr').value = d || ''; } priceLock(); est(); };
+  ['h', 'ba'].forEach(function (k) { E(k).onchange = function () { touched = false; resetPrice(); free(); }; });
+  ['df', 'dt', 'tf', 'tt', 'at'].forEach(function (k) { E(k).onchange = function () { est(); free(); }; E(k).oninput = est; });
+  E('pr').oninput = function () { touched = true; est(); };
+  if (!b) { E('dt').onchange = function () { est(); free(); }; E('df').onchange = function () { if (E('dt').value < E('df').value) E('dt').value = E('df').value; est(); free(); }; }
+  resetPrice(); free();
+}
+
+function hallBillHtml(b) {
+  var lines = '<tr><td>' + esc(b.basis === 'FIXED' ? 'Hall hire (agreed price)' : 'Hall hire: ' + b.basis_label + ' - ' + b.units + (b.basis === 'HOUR' ? ' hour(s)' : b.basis === 'HALF' ? ' half day(s)' : ' day(s)') + ' x ' + num(b.rate)) + '</td><td class="n">' + money(b.hire) + '</td><td></td></tr>';
+  b.charges.forEach(function (c) { lines += '<tr><td>' + esc(c.category === 'Discount' ? 'Discount: ' + c.description : c.description) + '</td><td class="n">' + money(c.amount) + '</td><td>' + (has('DISCOUNT') && b.status !== 'CANCELLED' ? '<button class="btn small danger" data-rc="' + c.id + '">Remove</button>' : '') + '</td></tr>'; });
+  return '<table>' + lines + '<tr><td><b>Total</b></td><td class="n"><b>' + money(b.total) + '</b></td><td></td></tr><tr><td>Paid</td><td class="n">' + money(b.paid) + '</td><td></td></tr><tr><td><b>' + (b.balance < 0 ? 'Overpaid' : 'Still owing') + '</b></td><td class="n"><b class="' + (b.balance > 0.004 ? 'err' : '') + '">' + money(Math.abs(b.balance)) + '</b></td><td></td></tr></table>';
+}
+async function openHall(id, done) {
+  var b = await call('hallBookingGet', id), open = b.status === 'PROVISIONAL' || b.status === 'CONFIRMED', alive = b.status !== 'CANCELLED';
+  var re = function () { if (done) done(); openHall(id, done); };
+  var btn = function (a, label, cls) { return '<button class="btn small ' + (cls || '') + '" data-a="' + a + '">' + label + '</button> '; };
+  var acts = (b.status === 'PROVISIONAL' && has('HALLS') ? btn('confirm', 'Confirm the booking', 'primary') : '') + (open && has('HALLS') ? btn('edit', 'Change') : '') + (b.status === 'CONFIRMED' && b.date_from <= TODAY && has('HALLS') ? btn('done', 'Event finished') : '') +
+    (alive && has('HALLS') ? btn('extra', 'Add a service') : '') + (alive && has('BILLING') && b.balance > 0.004 ? btn('pay', 'Take payment', 'primary') : '') + (alive && has('DISCOUNT') ? btn('disc', 'Discount') : '') + (has('REFUND') && b.paid > 0 ? btn('refund', 'Refund') : '') + btn('print', b.status === 'PROVISIONAL' ? 'Print quotation' : 'Print invoice') + (open && has('HALLS') ? btn('cancel', 'Cancel booking', 'danger') : '');
+  var html = '<div class="hint">' + b.ref + ' ' + hallPill(b.status) + (b.cancel_reason ? ' - ' + esc(b.cancel_reason) : '') + '</div>' +
+    '<h3 style="margin:.3em 0">' + esc(b.event_name) + '</h3><p>' + esc(b.hall) + ' &middot; ' + esc(b.date_from === b.date_to ? b.date_from : b.date_from + ' to ' + b.date_to + ' (' + b.days + ' days)') + ' &middot; ' + esc(b.time_from + '-' + b.time_to) + (b.attendees ? ' &middot; ' + b.attendees + ' people' : '') + (b.setup ? ' &middot; ' + esc(b.setup) : '') + '<br>Client: <b>' + esc(b.client_name) + '</b>' + (b.organisation ? ' (' + esc(b.organisation) + ')' : '') + (b.client_phone ? ' &middot; ' + esc(b.client_phone) : '') + (b.client_email ? ' &middot; ' + esc(b.client_email) : '') + (b.notes ? '<br><span class="hint">' + esc(b.notes) + '</span>' : '') + '</p>' +
+    '<div class="card">' + hallBillHtml(b) + '</div>' + (b.payments.length ? '<h4>Payments</h4><table>' + b.payments.map(function (p) { return '<tr><td>' + esc(p.at) + '</td><td>' + esc(p.method) + '</td><td class="n ' + (p.amount < 0 ? 'neg' : '') + '">' + money(p.amount) + '</td><td>' + esc(p.note) + ' <span class="hint">' + esc(p.by) + '</span></td></tr>'; }).join('') + '</table>' : '') + '<div class="bar" style="flex-wrap:wrap">' + acts + '</div>';
+  var m = modal('Hall booking ' + b.ref, html, [['Close']]);
+  m.el.querySelectorAll('[data-rc]').forEach(function (x) { x.onclick = function () { sure('Remove this line from the bill?', function () { return call('hallChargeRemove', +x.dataset.rc).then(function () { m.close(); re(); }); }, 'Remove'); }; });
+  var A = {
+    confirm: function () { act(call('hallConfirm', id).then(function () { toast('Confirmed.'); m.close(); re(); })); },
+    edit: function () { m.close(); hallBookingDialog(re, b, {}); },
+    done: function () { sure('The event is finished?', function () { return call('hallComplete', id).then(function () { m.close(); re(); }); }, 'Yes, finished'); },
+    extra: async function () { var xs = await call('hallExtras'); ask('Add a service to ' + b.ref, [['x', 'Service', 'select', '', [['', '- other (write it below) -']].concat(xs.map(function (x) { return [x.id, x.name + ' (' + num(x.price) + ' per ' + x.unit + ')']; }))], ['d', 'Other: what is it', 'text'], ['q', 'Quantity', 'number', 1], ['p', 'Price of one (empty = from the list)', 'number']], function (g) { return call('hallExtraAdd', { id: id, extra_id: +g('x') || 0, description: g('d'), qty: g('q'), price: g('p') }).then(function (r) { toast(money(r.amount) + ' added.'); m.close(); re(); }); }, 'Add'); },
+    pay: function () { ask('Payment for ' + b.ref + ' (owing ' + money(b.balance) + ')', [['a', 'Amount', 'number', b.balance], ['m', 'Paid by', 'select', 'Cash', METHODS_UI()], ['n', 'Note (for example: deposit)', 'text']], function (g) { return call('hallPay', id, g('a'), g('m'), g('n')).then(function () { toast('Payment recorded.'); m.close(); re(); }); }, 'Save payment'); },
+    disc: function () { ask('Discount on ' + b.ref, [['a', 'Amount', 'number'], ['r', 'Reason', 'text']], function (g) { return call('hallDiscount', id, g('a'), g('r')).then(function () { m.close(); re(); }); }, 'Give discount'); },
+    refund: function () { ask('Refund on ' + b.ref + ' (paid ' + money(b.paid) + ')', [['a', 'Amount', 'number'], ['m', 'Refunded by', 'select', 'Cash', METHODS_UI()], ['r', 'Reason', 'text']], function (g) { return call('hallRefund', id, g('a'), g('m'), g('r')).then(function () { m.close(); re(); }); }, 'Refund'); },
+    cancel: function () { ask('Cancel ' + b.ref, [['r', 'Reason', 'text']].concat(b.paid > 0 ? [['k', 'The client paid ' + money(b.paid) + '. Keep it (cancellation fee) instead of refunding first', 'check']] : []), function (g) { return call('hallCancel', id, g('r'), b.paid > 0 ? g('k') : false).then(function () { toast('Cancelled.'); m.close(); re(); }); }, 'Cancel the booking'); },
+    print: function () { hallPrint(b); }
+  };
+  m.el.querySelectorAll('[data-a]').forEach(function (x) { x.onclick = function () { A[x.dataset.a](); }; });
+}
+function METHODS_UI() { return ['Cash', 'Mobile money', 'Card', 'Bank transfer']; }
+function hallPrint(b) {
+  var rows = '<tr><td>' + esc((b.basis === 'FIXED' ? 'Hall hire (agreed price)' : 'Hall hire ' + b.basis_label + ': ' + b.units + ' x ' + num(b.rate))) + '</td><td style="text-align:right">' + num(b.hire) + '</td></tr>' + b.charges.map(function (c) { return '<tr><td>' + esc(c.category === 'Discount' ? 'Discount: ' + c.description : c.description) + '</td><td style="text-align:right">' + num(c.amount) + '</td></tr>'; }).join('');
+  var quote = b.status === 'PROVISIONAL';
+  $('#printArea').innerHTML = '<h2>' + esc(SET.hotel_name) + '</h2><h3>' + (quote ? 'Quotation' : 'Invoice') + ' ' + esc(b.ref) + '</h3><p>Client: ' + esc(b.client_name) + (b.organisation ? ' (' + esc(b.organisation) + ')' : '') + (b.client_phone ? '<br>Phone: ' + esc(b.client_phone) : '') + '<br>Event: <b>' + esc(b.event_name) + '</b><br>Hall: ' + esc(b.hall) + '<br>Date: ' + esc(b.date_from === b.date_to ? b.date_from : b.date_from + ' to ' + b.date_to) + ', ' + esc(b.time_from + ' - ' + b.time_to) + (b.attendees ? '<br>People: ' + b.attendees : '') + (b.setup ? '<br>Seating: ' + esc(b.setup) : '') + '<br>Printed ' + esc(new Date().toLocaleString()) + '</p><table style="width:100%;border-collapse:collapse">' + rows + '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + num(b.total) + ' ' + esc(SET.currency) + '</b></td></tr>' + (quote ? '' : '<tr><td>Paid</td><td style="text-align:right">' + num(b.paid) + '</td></tr><tr><td><b>Balance</b></td><td style="text-align:right"><b>' + num(b.balance) + '</b></td></tr>') + '</table>' + (quote ? '<p>This quotation is not a booking confirmation until it is confirmed by the hotel.</p>' : '');
+  window.print();
 }
 
 PAGES.restaurant = async function (el) {
