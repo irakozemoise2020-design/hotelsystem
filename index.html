@@ -100,29 +100,10 @@ tr.sel td{background:var(--line)}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;padding:20px}}
 @media (max-width:720px){nav{width:100%;display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}nav button{white-space:nowrap;width:auto}.main{flex-direction:column}.f{grid-template-columns:1fr}.member-form{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}.chat-wrap{grid-template-columns:1fr;grid-template-rows:200px 1fr}}
 
-.gl-stage{position:relative;border-radius:22px;padding:18px;overflow:hidden;background:linear-gradient(135deg,#7dd3fc 0%,#a78bfa 48%,#f9a8d4 100%);isolation:isolate}
-.gl-stage:before,.gl-stage:after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(40px);z-index:-1;opacity:.7;animation:glfloat 14s ease-in-out infinite alternate}
-.gl-stage:before{background:#2dd4bf;top:-60px;left:-40px}.gl-stage:after{background:#fbbf24;bottom:-70px;right:-30px;animation-delay:-6s}
-@keyframes glfloat{to{transform:translate(40px,30px) scale(1.15)}}
-.gl-stage h2,.gl-stage .hint{color:#0b1b3a}
-.gl-card,.gl-stage .card{background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);box-shadow:0 8px 32px rgba(31,38,135,.18);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);color:#0b1b3a}
-.gl-stage .card .card{background:rgba(255,255,255,.35)}
-.gl-stage .hint{color:#26365a}
-.gl-user,.gl-bot{display:inline-block;border-radius:16px;padding:7px 14px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.6);color:#0b1b3a;animation:glpop .25s ease-out}
-.gl-user{background:rgba(27,79,138,.82);color:#fff;text-align:left;max-width:85%}
-.gl-bot{background:rgba(255,255,255,.55);max-width:92%}
-@keyframes glpop{from{opacity:0;transform:translateY(6px) scale(.97)}}
-.gl-stage .btn{background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.7);color:#0b1b3a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.gl-stage .btn.primary{background:rgba(15,118,110,.9);color:#fff}
-.gl-stage input{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.8);color:#0b1b3a;border-radius:12px}
-.gl-stage table,.gl-stage th,.gl-stage td{color:#0b1b3a;background:transparent}
-.gl-hello{font-size:1.15em;font-weight:600;margin:0 0 4px;color:#0b1b3a}
-.gl-dots i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#0b1b3a;animation:gldot 1s infinite}.gl-dots i:nth-child(2){animation-delay:.15s}.gl-dots i:nth-child(3){animation-delay:.3s}
-@keyframes gldot{50%{opacity:.2;transform:translateY(-4px)}}
-.gl-btn{background:linear-gradient(135deg,rgba(125,211,252,.35),rgba(167,139,250,.35));border:1px solid rgba(255,255,255,.55);color:inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 12px rgba(99,102,241,.35)}
-header .gl-btn{color:#fff}
-@media (prefers-color-scheme:dark){.gl-stage{background:linear-gradient(135deg,#0f2a4a 0%,#2b1b5e 50%,#4a1d4f 100%)}.gl-stage h2,.gl-stage .hint,.gl-hello{color:#e8eefb}.gl-card,.gl-stage .card{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#e8eefb}.gl-bot{background:rgba(255,255,255,.12);color:#e8eefb;border-color:rgba(255,255,255,.2)}.gl-user{background:rgba(20,150,140,.7);color:#fff}.gl-stage .btn{background:rgba(255,255,255,.1);color:#e8eefb;border-color:rgba(255,255,255,.22)}.gl-stage .btn.primary{background:rgba(45,212,191,.85);color:#042f2e}.gl-stage input{background:rgba(255,255,255,.1);color:#e8eefb;border-color:rgba(255,255,255,.25)}.gl-stage table,.gl-stage th,.gl-stage td{color:#e8eefb}.gl-dots i{background:#e8eefb}}
-@media (prefers-reduced-motion:reduce){.gl-stage:before,.gl-stage:after,.gl-user,.gl-bot,.gl-dots i{animation:none}}
+#bell{position:relative}#bellDot{display:none;position:relative;top:-8px;left:2px;background:#ef4444;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:600}
+#bellPanel{position:fixed;top:56px;right:12px;width:380px;max-width:calc(100vw - 24px);max-height:70vh;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0004;z-index:60}
+#bellPanel .bp-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}#bellPanel .bp-h .btn{color:var(--text);border-color:var(--line)}
+#bellPanel .bp-b{overflow-y:auto}.bp-i{padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}.bp-i.new{background:#2563eb18;border-left:3px solid #2563eb}.bp-t{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -166,7 +147,7 @@ function showBlocked(r) {
   b.querySelector('p').textContent = r.error; document.body.appendChild(b); document.getElementById('blockedGo').onclick = function () { location.reload(); };
 }
 function server(fn, args) {
-  var LONG = { restoreData: 1, backupData: 1, backupPeek: 1, askAi: 1 }, slow = (fn === 'api' && args && LONG[args[1]]) || (fn === 'apiBatch' && args && (args[1] || []).some(function (c) { return LONG[c[0]]; }));
+  var LONG = { restoreData: 1, backupData: 1, backupPeek: 1 }, slow = (fn === 'api' && args && LONG[args[1]]) || (fn === 'apiBatch' && args && (args[1] || []).some(function (c) { return LONG[c[0]]; }));
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, slow ? 300000 : 30000);
   return fetch(window.HOTEL_API, { method: 'POST', headers: window.HOTEL_REGION ? { 'Content-Type': 'text/plain', 'x-region': window.HOTEL_REGION } : { 'Content-Type': 'text/plain' }, body: JSON.stringify({ fn: fn, args: args, t: bizCode(), h: location.hostname }), signal: ctl.signal })
     .then(function (r) { clearTimeout(tm); return r.json(); })
@@ -268,12 +249,12 @@ function draw() {
   if (!TOKEN) return drawLogin(app);
   var pages = navPages();
   if (!PAGE || !(pages.some(function (p) { return p[0] === PAGE; }) || (PAGE === 'messages' && has('MESSAGES')))) PAGE = pages.length ? pages[0][0] : 'dashboard';
-  app.innerHTML = '<div class="shell"><header><div><h1>' + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + '</small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + aiButton() + ' <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
+  app.innerHTML = '<div class="shell"><header><div><h1>' + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + '</small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + bellButton() + ' <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
   $('#nav').innerHTML = pages.map(function (p) { return '<button data-p="' + p[0] + '" class="' + (p[0] === PAGE ? 'on' : '') + '">' + p[1] + '</button>'; }).join('');
   $('#nav').onclick = function (e) { var b = e.target.closest('button'); if (b) { PAGE = b.dataset.p; draw(); } };
   $('#out').onclick = function () { signOut(); };
   $('#pw').onclick = changePassword;
-  if ($('#aiBtn')) $('#aiBtn').onclick = function () { PAGE = 'ask'; draw(); };
+  $('#bell').onclick = bellOpen; bellClose(); bellShow(BELL_N || 0); bellPoll('wait');
   if ($('#chatBtn')) $('#chatBtn').onclick = function () { PAGE = 'messages'; draw(); };
   if (!pages.length) {
     $('#page').innerHTML = '<h2>No access yet</h2><p class="hint">Ask an administrator to tick your screens in Admin &rarr; Access Control.</p>';
@@ -318,13 +299,42 @@ function refreshChatBadge(soon) {
   }).catch(function () {});
   again();
 }
-/** The robot button in the top bar: opens the assistant. Shown to people who hold the right "Ask AI assistant" (Admin > Access). */
-function aiButton() {
-  if (!has('ASK_AI')) return '';
-  return '<button class="btn small gl-btn" id="aiBtn" title="Ask a question about your business"><span>&#129302;</span> Ask AI</button>';
+/** The bell in the top bar: every action done in the system shows here for the people it concerns. It has no page of its own. */
+var BELL_TIMER = null, BELL_N = null;
+function bellButton() { return '<button class="btn small" id="bell" title="Notifications" aria-label="Show notifications">&#128276;<span id="bellDot"></span></button>'; }
+function bellShow(n) { var el = $('#bellDot'); if (!el) return; if (n > 0) { el.textContent = n >= 60 ? '60+' : String(n); el.style.display = 'inline-block'; } else { el.textContent = ''; el.style.display = 'none'; } }
+function bellPoll(soon) {
+  clearTimeout(BELL_TIMER);                         // one poll loop only, however often the page is redrawn
+  if (!TOKEN) return;
+  var again = function () { BELL_TIMER = setTimeout(bellPoll, 45000); };
+  if (soon === 'wait') { BELL_TIMER = setTimeout(bellPoll, 2500); return; }
+  if (document.hidden) return again();
+  quiet('notifCount').then(function (r) {
+    if (r.init) return rawCall('notifRead', [r.last]).then(function () { BELL_N = 0; bellShow(0); });   // first time ever: start from now, do not flood with history
+    if (BELL_N !== null && r.n > BELL_N && !$('#bellPanel')) toast(r.n - BELL_N === 1 ? 'New notification' : 'New notifications');
+    BELL_N = r.n; bellShow(r.n);
+  }).catch(function () { }).then(again);
 }
-function navPages() { var p = navPages0(); if (SET && has('ASK_AI')) { var i = p.map(function (x) { return x[0]; }).indexOf('admin'); p.splice(i < 0 ? p.length : i, 0, ['ask', 'Ask AI']); } return p; }
-function navPages0() {
+function bellClose() { var p = $('#bellPanel'); if (p) p.remove(); document.removeEventListener('click', bellOutside, true); }
+function bellOutside(e) { var p = $('#bellPanel'); if (p && !p.contains(e.target) && !e.target.closest('#bell')) bellClose(); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bellClose(); });
+function bellTime(at) { at = String(at || ''); return at.slice(0, 10) === TODAY ? at.slice(11, 16) : at.slice(5, 16).replace('-', '/'); }
+async function bellOpen() {
+  if ($('#bellPanel')) return bellClose();
+  var p = document.createElement('div'); p.id = 'bellPanel';
+  p.innerHTML = '<div class="bp-h"><b>Notifications</b><button class="btn small" id="bellX" aria-label="Close">&times;</button></div><div class="bp-b" id="bellBody"><p class="hint" style="padding:12px">Loading...</p></div>';
+  document.body.appendChild(p); document.addEventListener('click', bellOutside, true);
+  $('#bellX').onclick = bellClose;
+  var r; try { r = await rawCall('notifList', []); } catch (e) { r = { ok: false, error: e && e.message }; }
+  var body = $('#bellBody'); if (!body) return;                       // closed while loading
+  if (!r || !r.ok) { body.innerHTML = '<p class="hint" style="padding:12px">' + esc((r && r.error) || 'Could not load. Try again.') + '</p>'; return; }
+  var d = r.data;
+  body.innerHTML = d.items.length ? d.items.map(function (a) {
+    return '<div class="bp-i' + (a.isNew ? ' new' : '') + '"><div class="bp-t"><span>' + esc(a.who) + '</span><span>' + esc(bellTime(a.at)) + '</span></div><div><b>' + esc(a.action) + '</b>' + (a.detail ? ' - ' + esc(a.detail) : '') + '</div></div>';
+  }).join('') : '<p class="hint" style="padding:12px">Nothing yet. Alerts appear here when someone does something in the system.</p>';
+  if (d.items.some(function (a) { return a.isNew; }) || d.last > d.seen) rawCall('notifRead', [d.last]).then(function () { BELL_N = 0; bellShow(0); }).catch(function () { });
+}
+function navPages() {
   if (IS_SHOP()) return shopNav();
   if (IS_RENTAL()) return rentalNav();
   var p = [];
@@ -349,7 +359,7 @@ function navPages0() {
   if (has('USERS') || has('ACCESS') || has('AUDIT') || has('SETTINGS') || has('MENU')) p.push(['admin', 'Admin']);
   return p;
 }
-function signOut(expired) { TOKEN = null; try { sessionStorage.removeItem('hotel_token'); } catch (e) {} if (expired) toast('Please sign in again.', true); draw(); }
+function signOut(expired) { TOKEN = null; bellClose(); BELL_N = null; clearTimeout(BELL_TIMER); try { sessionStorage.removeItem('hotel_token'); } catch (e) {} if (expired) toast('Please sign in again.', true); draw(); }
 function drawSetup(app) {
   app.innerHTML = '<div class="login"><h2 style="margin-top:0">Welcome - first time setup</h2><p class="hint">Create the administrator account. You can add the other staff afterwards.</p><label>Hotel name<input id="h"></label><label>Your full name<input id="n"></label><label>Username<input id="u" autocomplete="username"></label><label>Password (8 or more characters)<input id="p" type="password" autocomplete="new-password"></label><button class="btn primary" id="go" style="width:100%">Create and continue</button></div>';
   $('#go').onclick = async function () {
@@ -1161,7 +1171,7 @@ async function hallBookingDialog(done, b, pre) {
   var defRate = function () { var h = hall(), ba = E('ba').value; return ba === 'HOUR' ? h.rate_hour : ba === 'HALF' ? h.rate_half : ba === 'DAY' ? h.rate_day : 0; };
   var est = function () {
     var df = E('df').value, dt = E('dt').value, days = df && dt && dt >= df ? Math.round((new Date(dt) - new Date(df)) / 864e5) + 1 : 0, u = hallUnitsJs(E('ba').value, E('tf').value, E('tt').value, days), p = +E('pr').value || 0;
-    $('#hest', m.el).textContent = u && p ? 'Hire: ' + p.toLocaleString() + ' x ' + u + ' = ' + money(Math.round(p * u * 100) / 100) + ' (extras are added afterwards).' : '';
+    $('#hest', m.el).textContent = u && p ? 'Hire: ' + p.toLocaleString() + ' x ' + u + ' = ' + money(Math.round(p * u * 100) / 100) + ' (services are added afterwards: price x quantity x days).' : '';
   };
   var priceLock = function () { var d = defRate(); E('pr').readOnly = !!(d > 0 && !has('DISCOUNT')); E('pr').placeholder = d > 0 ? '' : 'write the price'; };
   var free = async function () {
@@ -1198,7 +1208,7 @@ async function openHall(id, done) {
     confirm: function () { act(call('hallConfirm', id).then(function () { toast('Confirmed.'); m.close(); re(); })); },
     edit: function () { m.close(); hallBookingDialog(re, b, {}); },
     done: function () { sure('The event is finished?', function () { return call('hallComplete', id).then(function () { m.close(); re(); }); }, 'Yes, finished'); },
-    extra: async function () { var xs = await call('hallExtras'); ask('Add a service to ' + b.ref, [['x', 'Service', 'select', '', [['', '- other (write it below) -']].concat(xs.map(function (x) { return [x.id, x.name + ' (' + num(x.price) + ' per ' + x.unit + ')']; }))], ['d', 'Other: what is it', 'text'], ['q', 'Quantity', 'number', 1], ['p', 'Price of one (empty = from the list)', 'number']], function (g) { return call('hallExtraAdd', { id: id, extra_id: +g('x') || 0, description: g('d'), qty: g('q'), price: g('p') }).then(function (r) { toast(money(r.amount) + ' added.'); m.close(); re(); }); }, 'Add'); },
+    extra: async function () { var xs = await call('hallExtras'); ask('Add a service to ' + b.ref, [['x', 'Service', 'select', '', [['', '- other (write it below) -']].concat(xs.map(function (x) { return [x.id, x.name + ' (' + num(x.price) + ' per ' + x.unit + ')']; }))], ['d', 'Other: what is it', 'text'], ['q', 'Quantity per day (for example people)', 'number', 1], ['n', 'Number of days (the price is charged for each day)' + (b.days > 1 ? ' - this booking lasts ' + b.days + ' days' : ''), 'number', b.days || 1], ['p', 'Price of one, for one day (empty = from the list)', 'number']], function (g) { return call('hallExtraAdd', { id: id, extra_id: +g('x') || 0, description: g('d'), qty: g('q'), days: g('n'), price: g('p') }).then(function (r) { toast(money(r.amount) + ' added.'); m.close(); re(); }); }, 'Add'); },
     pay: function () { ask('Payment for ' + b.ref + ' (owing ' + money(b.balance) + ')', [['a', 'Amount', 'number', b.balance], ['m', 'Paid by', 'select', 'Cash', METHODS_UI()], ['n', 'Note (for example: deposit)', 'text']], function (g) { return call('hallPay', id, g('a'), g('m'), g('n')).then(function () { toast('Payment recorded.'); m.close(); re(); }); }, 'Save payment'); },
     disc: function () { ask('Discount on ' + b.ref, [['a', 'Amount', 'number'], ['r', 'Reason', 'text']], function (g) { return call('hallDiscount', id, g('a'), g('r')).then(function () { m.close(); re(); }); }, 'Give discount'); },
     refund: function () { ask('Refund on ' + b.ref + ' (paid ' + money(b.paid) + ')', [['a', 'Amount', 'number'], ['m', 'Refunded by', 'select', 'Cash', METHODS_UI()], ['r', 'Reason', 'text']], function (g) { return call('hallRefund', id, g('a'), g('m'), g('r')).then(function () { m.close(); re(); }); }, 'Refund'); },
@@ -1924,93 +1934,6 @@ async function staffDocsModal(s) {
 // ====================================================================
 // MESSAGES PAGE (Chat)
 // ====================================================================
-/** Administrator: teach the assistant new wording (a question it did not understand = a report and a period). */
-async function askTeach(el) {
-  var d = await call('assistTrainingData'); if (!d) return;
-  var rep = {}; d.reports.forEach(function (r) { rep[r.key] = r; });
-  el.innerHTML = '<h2>Teach the assistant</h2><p class="hint">When the assistant does not understand a question, it is listed here. Choose the report that answers it, and the assistant will understand that wording and similar ones from then on. People only get answers from reports they are allowed to open.</p><div class="bar"><button class="btn" id="tBack">Back to the chat</button><button class="btn primary" id="tAdd">Teach a new phrase</button></div><h3>Questions it did not understand</h3><div id="tMiss"></div><h3>What it has been taught</h3><div id="tDone"></div>';
-  $('#tMiss', el).innerHTML = table([{ h: 'Question', k: 'question' }, { h: 'Times asked', k: 'times', n: 1 }, { h: 'Last asked', f: function (m) { return esc(String(m.last_at || '').slice(0, 16)) + ' ' + esc(m.last_by || ''); } }, { h: '', f: function (m) { return '<button class="btn small primary" data-teach="' + m.id + '">Teach</button> <button class="btn small" data-ign="' + m.id + '">Ignore</button>'; } }], d.missed, { empty: 'Nothing waiting. Every question was understood.' });
-  $('#tDone', el).innerHTML = table([{ h: 'When someone asks about', k: 'phrase' }, { h: 'It shows the report', k: 'report' }, { h: 'Period', k: 'period_name' }, { h: 'Taught by', f: function (t) { return esc(t.created_by) + ' ' + esc(String(t.created_at || '').slice(0, 10)); } }, { h: '', f: function (t) { return '<button class="btn small" data-forget="' + t.id + '">Forget</button>'; } }], d.taught, { empty: 'Nothing taught yet.' });
-  var form = function (phrase, missedId, t) {
-    var opts = d.reports.map(function (r) { return [r.key, r.group + ' - ' + r.label]; });
-    ask('Teach the assistant', [['phrase', 'When someone asks about', 'text', phrase || ''], ['report', 'Show this report', 'select', (t && t.report_key) || opts[0][0], opts], ['focus', 'For the revenue report, start with', 'select', (t && t.focus) || 'income', [['income', 'Total income'], ['occupancy', 'Occupancy']]], ['period', 'Period, if the question names none', 'select', (t && t.period) || '', d.periods]], async function (v) {
-      await call('assistTeach', { phrase: v('phrase'), report_key: v('report'), focus: v('focus'), period: v('period'), missed_id: missedId || 0 });
-      toast('Taught. Go back to the chat and try it.'); draw();
-    }, 'Teach');
-  };
-  $('#tBack', el).onclick = function () { SUB.askMode = ''; draw(); };
-  $('#tAdd', el).onclick = function () { form('', 0); };
-  el.onclick = function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.teach) { var m = d.missed.filter(function (x) { return String(x.id) === b.dataset.teach; })[0]; form(m.question, m.id); }
-    else if (b.dataset.ign) { act(call('assistIgnore', +b.dataset.ign)).then(function () { draw(); }); }
-    else if (b.dataset.forget) { sure('Forget this phrase? The assistant will stop understanding it.', async function () { await act(call('assistForget', +b.dataset.forget)); draw(); }, 'Forget'); }
-  };
-}
-/** Ask the assistant: plain questions in English or Kinyarwanda, answered from the reports this person may already open. It reads only. Works without any AI service; if one is set up on the server it is used only for questions the built-in assistant does not understand. */
-PAGES.ask = async function (el) {
-  SUB.askH = SUB.askH || [];
-  if (SUB.askMode === 'teach' && has('SETTINGS')) return askTeach(el);
-  var rw = false; try { rw = localStorage.getItem('hotel_ui_language') === 'rw'; } catch (e) { }
-  var tips = IS_SHOP() ? [['How much did we sell this week?', 'Twagurishije amafaranga angahe muri iki cyumweru?'], ['Which items are running low?', 'Ni ibihe bintu bigiye gushira?'], ['Who owes us money?', 'Ni nde utugomba amafaranga?'], ['What is our profit this year?', 'Inyungu yacu niingahe uyu mwaka?']]
-    : IS_RENTAL() ? [['How much rent did we collect this month?', 'Twakusanyije ubukode bungana iki uku kwezi?'], ['Which tenants are late?', 'Ni abahe bakodesha batinze kwishyura?'], ['Which units are empty?', 'Ni izihe nzu zirimo ubusa?'], ['Which leases end soon?', 'Ni ayahe masezerano y\'ubukode agiye kurangira?']]
-    : [['How much money did we earn this month?', 'Twinjije amafaranga angahe uku kwezi?'], ['How was occupancy last week?', 'Ibyumba byari birimo abantu bingana iki icyumweru gishize?'], ['Who owes us money?', 'Ni nde utugomba amafaranga?'], ['Who is arriving and leaving today?', 'Ni bande bahagera kandi bagenda uyu munsi?']];
-  el.innerHTML = '<div class="gl-stage"><h2><span>&#10024;</span> <span>Ask AI</span></h2><p class="gl-hello" id="askHi"></p><p class="hint">Ask in plain words, in English or Kinyarwanda. The answer comes from your reports, with the numbers the system holds. It cannot change anything. Say the period if you want one: today, yesterday, last week, this month, last month, in March, or two dates.</p><div class="bar" id="askTips"></div><div class="bar" id="askAdmin"></div><div id="askLog" class="card gl-card" style="min-height:140px"></div><div class="bar"><input id="askQ" style="flex:1;min-width:220px" maxlength="300" placeholder="Type your question..."><button class="btn primary" id="askGo">Ask</button><button class="btn" id="askClr">New chat</button></div></div>';
-  var log = $('#askLog', el), q = $('#askQ', el), fmt = function (t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
-  var chip = function (p) { return '<button class="btn small" data-q="' + esc(rw ? p[1] : p[0]) + '">' + esc(rw ? p[1] : p[0]) + '</button>'; };
-  var card = function (d) {
-    var h = '<div class="card" style="margin:4px 0;max-width:100%"><small class="hint"><span>' + esc(d.title) + '</span> &middot; <span>' + esc(d.period) + '</span></small>';
-    if (d.big) h += '<div style="font-size:1.7em;font-weight:700;margin:2px 0">' + esc(d.big.v) + '</div><div>' + esc(d.big.l) + '</div>';
-    if (d.kpis && d.kpis.length) h += '<div class="grid" style="margin-top:8px">' + d.kpis.map(function (k) { return '<div class="card"><small class="hint">' + esc(k.l) + '</small><div style="font-weight:600">' + esc(k.v) + '</div></div>'; }).join('') + '</div>';
-    if (d.table && d.table.rows.length) h += '<p style="margin:10px 0 2px"><b>' + esc(d.table.title) + '</b></p><div style="overflow:auto"><table><thead><tr>' + d.table.cols.map(function (c) { return '<th' + (c.n ? ' style="text-align:right"' : '') + '>' + esc(c.h) + '</th>'; }).join('') + '</tr></thead><tbody>' + d.table.rows.map(function (r) { return '<tr>' + r.map(function (v, i) { return '<td' + (d.table.cols[i].n ? ' style="text-align:right"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (d.table.more ? '<small class="hint">+ ' + d.table.more + ' more in the full report</small>' : '');
-    if (d.defaulted) h += '<p class="hint" style="margin:8px 0 0">Period not stated, so this shows ' + esc(d.period.split(' (')[0]) + '. Add words like "last week" or "in March" to change it.</p>';
-    h += '<div class="bar" style="margin-top:8px"><button class="btn small" data-open="' + esc(d.key) + '" data-from="' + esc(d.from) + '" data-to="' + esc(d.to) + '">Open the full report</button></div>';
-    if (d.also && d.also.length) h += '<div class="bar"><small class="hint">You may also want:</small>' + d.also.map(function (a) { return chip([a.en, a.rw]); }).join('') + '</div>';
-    return h + '</div>';
-  };
-  var paint = function () {
-    log.innerHTML = SUB.askH.length ? SUB.askH.map(function (m) {
-      if (m.role === 'user') return '<p style="text-align:right"><span class="gl-user">' + esc(m.text) + '</span></p>';
-      if (m.card) return card(m.card);
-      if (m.hints) return '<p><span class="gl-bot">' + (m.notfound ? esc('I could not find an item called "' + m.notfound + '" in your stock lists. Check the spelling or try another word. You can also try:') : 'I did not understand that. Try one of these questions:') + '</span></p><div class="bar">' + m.hints.map(function (a) { return chip([a.en, a.rw]); }).join('') + '</div>';
-      return '<p><span class="gl-bot">' + fmt(m.text) + '</span>' + (m.used && m.used.length ? '<br><small class="hint">Based on: ' + esc(m.used.join('; ')) + '</small>' : '') + '</p>';
-    }).join('') : '<p class="hint">No questions yet. Try one of the examples above.</p>';
-    log.scrollTop = log.scrollHeight;
-  };
-  var hr = new Date().getHours(); $('#askHi', el).textContent = (hr < 12 ? 'Good morning, {}. What would you like to know?' : hr < 18 ? 'Good afternoon, {}. What would you like to know?' : 'Good evening, {}. What would you like to know?').replace('{}', String(ME.name || '').split(' ')[0]);
-  $('#askTips', el).innerHTML = tips.map(chip).join('');
-  if (has('SETTINGS')) {
-    $('#askAdmin', el).innerHTML = '<button class="btn small" id="askTeach">Teach the assistant</button><span id="askTeachN" class="hint"></span>';
-    $('#askTeach', el).onclick = function () { SUB.askMode = 'teach'; draw(); };
-    rawCall('assistTrainingData', []).then(function (r) { var n = r && r.ok ? r.data.missed.length : 0; if (n && $('#askTeachN', el)) $('#askTeachN', el).textContent = ' ' + n + ' waiting'; }).catch(function () { });
-  }
-  var send = async function (text) {
-    text = String(text || '').trim(); if (!text || SUB.askBusy) return; SUB.askBusy = 1; q.value = '';
-    SUB.askH.push({ role: 'user', text: text }); paint(); log.insertAdjacentHTML('beforeend', '<p class="hint gl-dots" id="askWait"><i></i><i></i><i></i> <span>Thinking...</span></p>'); $('#askGo', el).disabled = true;
-    try {
-      var r = await rawCall('assistAsk', [text]);
-      if (r && r.data && r.data.expired) { signOut(true); return; }
-      if (!r.ok) SUB.askH.push({ role: 'bot', text: r.error });
-      else if (r.data.unknown && SET.ai) {
-        var hist = SUB.askH.filter(function (m) { return m.text && !m.card && !m.hints; }).slice(0, -1).map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: m.text }; });
-        var a = await server('api', [TOKEN, 'askAi', [text, hist]]);
-        if (a && a.data && a.data.expired) { signOut(true); return; }
-        if (a.ok) SUB.askH.push({ role: 'bot', text: a.data.answer, used: a.data.used }); else { SUB.askH.push({ role: 'bot', hints: r.data.hints, notfound: r.data.notfound }); rawCall('assistMiss', [text]).catch(function () { }); }
-      } else if (r.data.unknown) { SUB.askH.push({ role: 'bot', hints: r.data.hints, notfound: r.data.notfound }); rawCall('assistMiss', [text]).catch(function () { }); }
-      else SUB.askH.push({ role: 'bot', card: r.data });
-    } catch (e) { SUB.askH.push({ role: 'bot', text: e.message || 'Connection problem. Check the internet and try again.' }); }
-    SUB.askBusy = 0; $('#askGo', el).disabled = false; paint(); q.focus();
-  };
-  $('#askGo', el).onclick = function () { send(q.value); }; q.onkeydown = function (e) { if (e.key === 'Enter') send(q.value); };
-  $('#askClr', el).onclick = function () { SUB.askH = []; paint(); };
-  el.onclick = function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.q) send(b.dataset.q);
-    else if (b.dataset.open) { SUB.rp = { from: b.dataset.from, to: b.dataset.to, rep: b.dataset.open }; PAGE = 'reports'; draw(); }
-  };
-  paint();
-};
-
 PAGES.messages = async function (el) {
   var cd = await Promise.all([call('chatConversations'), call('deptList')]), convs = cd[0], depts = cd[1];
 
