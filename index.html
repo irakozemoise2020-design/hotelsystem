@@ -62,6 +62,7 @@ tr.sel td{background:var(--line)}
 .member-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
 .member-form label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
 .member-form input,.member-form select{width:100%}
+.posgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.positem{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}.positem.on{border-color:var(--accent,#2b6cb0);background:rgba(43,108,176,.08)}.posq{display:flex;align-items:center;gap:6px}.posq span{min-width:20px;text-align:center;font-weight:700}.posgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.posticket.late{border-color:#d69e2e}.posticket ul{margin:6px 0;padding-left:18px}.badge.ok{background:#c6f6d5;color:#22543d}.badge.warn{background:#feebc8;color:#7b341e}.badge.bad{background:#fed7d7;color:#742a2a}.poscmd{margin-bottom:8px}
 .badge{display:inline-block;background:var(--line);color:var(--mute);padding:1px 8px;border-radius:99px;font-size:12px;margin-left:6px}
 .kind-COUPLE{background:#ede9fe;color:#5b21b6}.kind-FAMILY{background:#ecfeff;color:#155e75}.kind-GROUP{background:#fef9c3;color:#854d0e}
 .acc-group{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
@@ -345,8 +346,10 @@ function navPages() {
   if (has('REGISTRATION')) p.push(['registration', 'Registration']);
   if (has('ASSIGN')) p.push(['assign', 'Room assignment']);
   if (has('GUESTS')) p.push(['guests', 'Guests']);
+  if (has('CONSUMPTION')) p.push(['consumption', 'Consumption']);
   if (has('HK') || has('MAINT') || has('HOUSEKEEPING')) p.push(['housekeeping', 'Housekeeping']);
   if (has('BILLING') || has('BILLING_CHARGE')) p.push(['restaurant', 'Restaurant']);
+  if (has('POS_ORDER') || has('POS_STATION') || has('POS_BILL')) p.push(['pos', 'POS: commands']);
   if (has('DEPT_INVENTORY')) p.push(['inventory', 'Inventory']);
   if (has('DEPT_INVENTORY')) p.push(['stockops', 'Items out and counts']);
   if (has('PURCHASING') || has('PURCHASE_APPROVE') || has('FOOD_STORE')) p.push(['purchasing', 'Purchasing']);
@@ -355,7 +358,7 @@ function navPages() {
   if (has('FOOD_STORE') || has('FOOD_KITCHEN')) p.push(['food', 'Food store']);
   if (has('STAFF') || has('CONTRACTS') || has('LEAVE') || has('ROSTER')) p.push(['hr', 'Staff and HR']);
   if (has('HANDOVER')) p.push(['handover', 'Handover']);
-  if (has('REPORTS') || has('HALLS') || has('HR_REPORTS') || has('LAUNDRY') || has('FOOD_STORE') || has('MAINT') || has('INVENTORY') || has('PURCHASE_APPROVE') || has('LOST_FOUND')) p.push(['reports', 'Reports']);
+  if (has('REPORTS') || has('HALLS') || has('POS_REPORT') || has('HR_REPORTS') || has('LAUNDRY') || has('FOOD_STORE') || has('MAINT') || has('INVENTORY') || has('PURCHASE_APPROVE') || has('LOST_FOUND')) p.push(['reports', 'Reports']);
   if (has('USERS') || has('ACCESS') || has('AUDIT') || has('SETTINGS') || has('MENU')) p.push(['admin', 'Admin']);
   return p;
 }
@@ -482,6 +485,7 @@ async function openFolio(id) {
     if (has('CANCEL_BOOKING')) btn.push(['Cancel booking', function (m, c) { c(); sure('Cancel booking B' + b.id + '?', function () { return call('cancelBooking', b.id).then(function () { toast('Cancelled.'); refreshPage(); }); }); return false; }, 'danger', 1]);
     btn.push(['Check in', function () { return call('checkIn', b.id).then(function () { toast('Checked in.'); refreshPage(); }); }, 'primary']);
   }
+  if (has('CONSUMPTION')) btn.splice(1, 0, ['Consumption', function (m, c) { c(); openConsumption('booking', b.id, 'B' + b.id); return false; }, '', 1]);
   if (live && has('ASSIGN')) btn.push(['Check out', next(checkOut), 'primary', 1]);
   var md = modal('Folio B' + b.id, html, btn);
   md.el.querySelectorAll('[data-rc]').forEach(function (x) { x.onclick = function () { sure('Remove this charge?', function () { return call('removeCharge', +x.dataset.rc).then(function () { md.close(); openFolio(id); }); }); }; });
@@ -993,10 +997,11 @@ async function editGuest(g) {
     { h: 'Total', n: 1, f: function (r) { return num(r.total); } },
     { h: 'Status', f: function (r) { return pill(r.status); } }
   ], hist);
-  var md = modal(g.id ? g.name : 'New guest', body, [['Cancel'], ['Save', function (m) {
+  var gbtn = [['Cancel']]; if (g.id && has('CONSUMPTION')) gbtn.push(['Consumption history', function (m, c) { c(); openConsumption('guest', g.id, g.name); return false; }, '', 1]);
+  var md = modal(g.id ? g.name : 'New guest', body, gbtn.concat([['Save', function (m) {
     return call('saveGuest', { id: g.id, full_name: val(m, 'n'), phone: val(m, 'p'), email: val(m, 'e'), id_number: val(m, 'i'), nationality: val(m, 'na'), doc_type: val(m, 'dt'), vip: val(m, 'v'), blocked: val(m, 'b'), notes: val(m, 'nt') })
       .then(function () { toast('Saved.'); refreshPage(); });
-  }, 'primary']]);
+  }, 'primary']]));
   md.el.querySelectorAll('[data-open]').forEach(function (b) {
     b.onclick = function () { act((async function () { var r = await call('getDocumentUrl', +b.dataset.open); window.open(r.url, '_blank'); })()); };
   });
@@ -2093,8 +2098,8 @@ async function adminUsers(el, body) {
       { h: 'Access', f: function (r) { return r.access_mode === 'custom' ? '<span class="pill RESERVED">custom</span>' : '<span class="hint">role default</span>'; } },
       { h: '', f: function (r) { return '<button class="btn small" data-e="' + r.id + '">Edit</button> <button class="btn small" data-p="' + r.id + '">Password</button>' + (has('ACCESS') ? ' <button class="btn small" data-a="' + r.id + '">Access...</button>' : ''); } }
     ], us) + '</div>' +
-    '<p class="hint">Roles: ' + ((SET.roles && SET.roles.length ? SET.roles : ['ADMIN', 'MANAGER', 'RECEPTION', 'HOUSEKEEPING', 'RESTAURANT', 'STOREKEEPER', 'KITCHEN', 'LAUNDRY', 'HR', 'OTHER']).join(', ')) + '. Use <b>Access...</b> to override per-user screens or assign departments.</p>';
-  var roles = SET.roles && SET.roles.length ? SET.roles : ['ADMIN', 'MANAGER', 'RECEPTION', 'HOUSEKEEPING', 'RESTAURANT', 'STOREKEEPER', 'KITCHEN', 'LAUNDRY', 'HR', 'OTHER'];
+    '<p class="hint">Roles: ' + ((SET.roles && SET.roles.length ? SET.roles : ['ADMIN', 'MANAGER', 'RECEPTION', 'HOUSEKEEPING', 'RESTAURANT', 'STOREKEEPER', 'KITCHEN', 'WAITER', 'BARMAN', 'LAUNDRY', 'HR', 'OTHER']).join(', ')) + '. Use <b>Access...</b> to override per-user screens or assign departments.</p>';
+  var roles = SET.roles && SET.roles.length ? SET.roles : ['ADMIN', 'MANAGER', 'RECEPTION', 'HOUSEKEEPING', 'RESTAURANT', 'STOREKEEPER', 'KITCHEN', 'WAITER', 'BARMAN', 'LAUNDRY', 'HR', 'OTHER'];
   var edit = function (u) {
     ask(u.id ? 'Edit ' + u.username : 'Add user', [['fn', 'Full name', 'text', u.full_name], ['un', 'Username', 'text', u.username], ['ro', 'Role', 'select', u.role || (IS_SHOP() ? 'CASHIER' : IS_RENTAL() ? 'AGENT' : 'RECEPTION'), roles]].concat(u.id ? [['ac', 'Active', 'check', u.active]] : [['pw', 'Password (8+)', 'password']]), function (g) {
       return call('saveUser', { id: u.id, full_name: g('fn'), username: g('un'), role: g('ro'), active: u.id ? (g('ac') ? 1 : 0) : 1, password: u.id ? undefined : g('pw') }).then(function () { PAGES.admin(el); });
@@ -2179,10 +2184,204 @@ async function adminDepartments(el, body) {
   body.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { act(call('saveDepartment', { id: +b.dataset.t, name: ds.filter(function (d) { return d.id === +b.dataset.t; })[0].name, notes: ds.filter(function (d) { return d.id === +b.dataset.t; })[0].notes, active: +b.dataset.v }).then(function () { PAGES.admin(el); })); }; });
 }
 
+
+// =====================================================================
+// RESTAURANT POS (stage 40): waiters take commands, kitchen and bar prepare them, barmen invoice and take payment.
+// =====================================================================
+var POS_CART = { table: '', note: '', lines: {} };
+var POS_STN = { KITCHEN: 'Kitchen', BAR: 'Bar' };
+function posPrintHtml(html) {
+  var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+  var d = f.contentWindow.document; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.35 monospace;width:72mm;margin:0;color:#000}h1{font-size:15px;text-align:center;margin:0 0 4px}.big{font-size:22px;font-weight:bold;text-align:center;letter-spacing:1px;margin:4px 0}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:5px 0}table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:1px 0}td.q{width:9mm;font-weight:bold}td.r{text-align:right;white-space:nowrap}.b{font-weight:bold}.s{font-size:11px}</style></head><body>' + html + '</' + 'body></' + 'html>'); d.close();
+  setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(function () { f.remove(); }, 60000); }, 250);
+}
+/** One slip per station (kitchen, bar), each carrying the SAME command code. Items prepared nowhere (station NONE) are not on a slip. */
+function posSlips(c) {
+  var out = [];
+  ['KITCHEN', 'BAR'].forEach(function (st) {
+    var ls = c.lines.filter(function (l) { return l.station === st; }); if (!ls.length) return;
+    out.push('<div style="page-break-after:always"><h1>' + esc(POS_STN[st].toUpperCase()) + '</h1><div class="big">' + esc(c.code) + '</div><div class="c b">Table: ' + esc(c.table) + '</div><div class="c s">Waiter: ' + esc(c.waiter) + ' - ' + esc(String(c.created_at).slice(5, 16)) + '</div><hr><table>' + ls.map(function (l) { return '<tr><td class="q">' + l.qty + ' x</td><td>' + esc(l.name) + (l.note ? '<br><i>' + esc(l.note) + '</i>' : '') + '</td></tr>'; }).join('') + '</table>' + (c.note ? '<hr><div>' + esc(c.note) + '</div>' : '') + '<hr><div class="c s">' + esc(c.code) + '</div></div>');
+  });
+  return out;
+}
+function posPrintCommand(c) { var s = posSlips(c); if (!s.length) return toast('Nothing to print: these items are not prepared in the kitchen or the bar.', true); posPrintHtml(s.join('')); }
+function posPrintInvoice(i) {
+  var cur = (SET && SET.currency) || '';
+  posPrintHtml('<h1>' + esc((SET && SET.hotel_name) || 'Receipt') + '</h1><div class="c b">' + esc(i.code) + (i.status === 'VOID' ? ' (VOID)' : '') + '</div><div class="c s">Table ' + esc(i.table) + ' - ' + esc(String(i.created_at).slice(0, 16)) + '</div><hr><table>' + i.lines.map(function (l) { return '<tr><td class="q">' + l.qty + ' x</td><td>' + esc(l.name) + '</td><td class="r">' + num(l.total) + '</td></tr>'; }).join('') + '</table><hr><table><tr><td class="b">TOTAL ' + esc(cur) + '</td><td class="r b">' + num(i.total) + '</td></tr><tr><td>' + esc(i.method_label) + (i.room_number ? ' - room ' + esc(i.room_number) + ' ' + esc(i.guest_name) : '') + '</td><td></td></tr>' + (i.method === 'CASH' && i.received > i.total ? '<tr><td>Received</td><td class="r">' + num(i.received) + '</td></tr><tr><td>Change</td><td class="r">' + num(i.change) + '</td></tr>' : '') + '</table><hr><div class="c s">Served by ' + esc(i.by) + '</div><div class="c s">Thank you</div>');
+}
+function posStateBadge(c) { var m = { WAITING: ['Being prepared', 'warn'], READY: ['Ready', 'ok'], BILLED: ['Invoiced', ''], CANCELLED: ['Cancelled', 'bad'] }[c.state] || [c.state, '']; return '<span class="badge ' + m[1] + '">' + m[0] + '</span>'; }
+function posStationsText(c) { return Object.keys(c.stations).map(function (k) { return POS_STN[k] + ': ' + (c.stations[k].ready ? 'ready' : 'waiting'); }).join(', '); }
+function posLinesText(c) { return c.lines.map(function (l) { return l.qty + ' x ' + esc(l.name); }).join(', '); }
+
+PAGES.pos = async function (el) {
+  var tabs = [];
+  if (has('POS_ORDER')) tabs.push(['new', 'New command'], ['mine', 'My commands']);
+  if (has('POS_STATION')) { if (ME && ME.role === 'BARMAN') tabs.push(['BAR', 'Bar'], ['KITCHEN', 'Kitchen']); else tabs.push(['KITCHEN', 'Kitchen'], ['BAR', 'Bar']); }
+  if (has('POS_BILL')) tabs.push(['tables', 'Tables and bills'], ['cmds', 'All commands'], ['invs', 'Invoices']);
+  if (!tabs.length) { el.innerHTML = '<p class="hint">No restaurant screens for you.</p>'; return; }
+  var tab = pickTab('pos', tabs);
+  el.innerHTML = '<h2>Restaurant</h2>' + tabBar(tabs, tab) + '<div id="pb"></div>';
+  el.querySelector('.tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { SUB.pos = b.dataset.t; PAGES.pos(el); } };
+  var body = $('#pb', el), back = function () { PAGES.pos(el); };
+  if (tab === 'new') return posNewTab(body, back);
+  if (tab === 'mine') return posMineTab(body, back);
+  if (tab === 'KITCHEN' || tab === 'BAR') return posStationTab(body, tab);
+  if (tab === 'tables') return posTablesTab(body, back);
+  if (tab === 'cmds') return posCmdsTab(body, back);
+  return posInvTab(body, back);
+};
+function posAlive(body) { return document.body.contains(body) && !document.hidden; }
+function posCartTotal(menu) { var t = 0, n = 0; menu.forEach(function (m) { var q = POS_CART.lines[m.id] ? POS_CART.lines[m.id].qty : 0; t += q * m.price; n += q; }); return { t: t, n: n }; }
+async function posNewTab(body, back) {
+  var menu = await call('posMenu'), cats = {}; menu.forEach(function (m) { (cats[m.category] = cats[m.category] || []).push(m); });
+  body.innerHTML = '<div class="card"><div class="bar"><label>Table or place <input id="pt" maxlength="30" placeholder="T5, Terrace 2..." value="' + esc(POS_CART.table) + '"></label></div>' +
+    Object.keys(cats).map(function (c) { return '<h3 style="margin:10px 0 4px">' + esc(c) + '</h3><div class="posgrid">' + cats[c].map(function (m) { return '<div class="positem" data-m="' + m.id + '"><div><b>' + esc(m.name) + '</b><div class="hint">' + num(m.price) + (m.station === 'NONE' ? '' : ' - ' + POS_STN[m.station].toLowerCase()) + '</div></div><div class="posq"><button class="btn small" data-d="' + m.id + '">-</button><span id="q' + m.id + '">0</span><button class="btn small primary" data-u="' + m.id + '">+</button></div></div>'; }).join('') + '</div>'; }).join('') +
+    '<div class="bar" style="margin-top:12px"><input id="pn" maxlength="120" placeholder="Note for the whole command (optional)" style="flex:1" value="' + esc(POS_CART.note) + '"></div><div class="bar"><b id="ptot"></b><button class="btn" id="pclr">Clear</button><button class="btn primary" id="psend">Send command</button></div></div>' + (menu.length ? '' : '<p class="hint">The menu is empty. A manager adds items in Admin, Menu.</p>');
+  var paint = function () { menu.forEach(function (m) { var e = $('#q' + m.id, body); if (e) e.textContent = POS_CART.lines[m.id] ? POS_CART.lines[m.id].qty : 0; var row = body.querySelector('.positem[data-m="' + m.id + '"]'); if (row) row.classList.toggle('on', !!POS_CART.lines[m.id]); }); var c = posCartTotal(menu); $('#ptot', body).textContent = c.n + ' item(s) - ' + num(c.t); };
+  body.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return; var id = b.dataset.u || b.dataset.d; if (!id) return;
+    var cur = POS_CART.lines[id] ? POS_CART.lines[id].qty : 0, q = b.dataset.u ? Math.min(99, cur + 1) : Math.max(0, cur - 1);
+    if (q) POS_CART.lines[id] = { qty: q }; else delete POS_CART.lines[id]; paint();
+  };
+  $('#pt', body).oninput = function () { POS_CART.table = this.value; }; $('#pn', body).oninput = function () { POS_CART.note = this.value; };
+  $('#pclr', body).onclick = function () { POS_CART = { table: '', note: '', lines: {} }; back(); };
+  $('#psend', body).onclick = function () {
+    var btn = this, lines = Object.keys(POS_CART.lines).map(function (id) { return { menu_id: +id, qty: POS_CART.lines[id].qty }; });
+    if (!POS_CART.table.trim()) return toast('Write the table or place first.', true); if (!lines.length) return toast('Choose at least one item.', true);
+    btn.disabled = true;
+    act(call('posNewCommand', { table: POS_CART.table, note: POS_CART.note, lines: lines }).then(function (c) {
+      POS_CART = { table: '', note: '', lines: {} }; toast('Command ' + c.code + ' sent.'); posCommandModal(c); SUB.pos = 'mine'; back();
+    }).finally(function () { btn.disabled = false; }));
+  };
+  paint();
+}
+function posCommandModal(c) {
+  var m = modal('Command ' + c.code, '<div class="c" style="text-align:center"><div style="font-size:26px;font-weight:700;letter-spacing:1px">' + esc(c.code) + '</div><div>Table <b>' + esc(c.table) + '</b></div></div><p>' + posLinesText(c) + '</p><p class="hint">Print the slip and take it to ' + (Object.keys(c.stations).map(function (k) { return POS_STN[k].toLowerCase(); }).join(' and ') || 'nobody: nothing to prepare') + '. The same code is on each slip.</p>', [['Close'], ['Print slip', function () { posPrintCommand(c); return false; }, 'primary', 1]], true);
+  return m;
+}
+function posCmdCard(c, extra) {
+  return '<div class="card poscmd"><div class="bar"><b>' + esc(c.code) + '</b> <span>Table <b>' + esc(c.table) + '</b></span> ' + posStateBadge(c) + '<span class="hint">' + esc(String(c.created_at).slice(11, 16)) + ' - ' + esc(c.waiter) + '</span></div><div>' + posLinesText(c) + '</div><div class="hint">' + esc(posStationsText(c)) + ' - ' + num(c.total) + (c.state === 'CANCELLED' ? ' - ' + esc(c.cancel_reason) : '') + '</div>' + (extra || '') + '</div>';
+}
+async function posMineTab(body, back) {
+  var rows = await call('posMyCommands', 1);
+  body.innerHTML = '<p class="hint">Your commands from today and yesterday. The list updates by itself when the kitchen or bar marks something ready.</p>' + (rows.length ? rows.map(function (c) { return posCmdCard(c, '<div class="bar"><button class="btn small" data-p="' + c.id + '">Print slip</button>' + (c.state === 'CANCELLED' || c.billed || c.lines.some(function (l) { return l.billed_qty > 0; }) ? '' : '<button class="btn small danger" data-x="' + c.id + '">Cancel</button>') + '</div>'); }).join('') : '<p class="hint">No commands yet.</p>');
+  posWireCmds(body, rows, back);
+  var poll = function () { if (!posAlive(body) || SUB.pos !== 'mine') return; call('posMyCommands', 1).then(function (r2) { if (!posAlive(body) || SUB.pos !== 'mine' || JSON.stringify(r2.map(function (c) { return [c.id, c.state]; })) === JSON.stringify(rows.map(function (c) { return [c.id, c.state]; }))) return; back(); }).catch(function () {}); setTimeout(poll, 15000); }; setTimeout(poll, 15000);
+}
+function posWireCmds(body, rows, back) {
+  var by = function (id) { return rows.filter(function (c) { return c.id === +id; })[0]; };
+  body.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { posPrintCommand(by(b.dataset.p)); }; });
+  body.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { var c = by(b.dataset.x); ask('Cancel ' + c.code, [['r', 'Why is it cancelled?', 'text', '']], function (g) { return call('posCancelCommand', c.id, g('r')).then(function () { toast('Cancelled.'); back(); }); }, 'Cancel the command'); }; });
+}
+async function posStationTab(body, st) {
+  var d = await call('posTickets', st);
+  body.innerHTML = '<p class="hint">' + POS_STN[st] + ' tickets, oldest first. This screen refreshes every 15 seconds.</p><div class="posgrid2">' + (d.waiting.length ? d.waiting.map(function (t) { return '<div class="card posticket' + (t.age >= 20 ? ' late' : '') + '"><div class="bar"><b style="font-size:18px">' + esc(t.code) + '</b><span class="badge">' + t.age + ' min</span></div><div>Table <b>' + esc(t.table) + '</b> <span class="hint">waiter ' + esc(t.waiter) + '</span></div><ul>' + t.lines.map(function (l) { return '<li><b>' + l.qty + ' x</b> ' + esc(l.name) + (l.note ? ' <i>(' + esc(l.note) + ')</i>' : '') + '</li>'; }).join('') + '</ul>' + (t.note ? '<div class="hint">' + esc(t.note) + '</div>' : '') + '<div class="bar"><button class="btn primary" data-r="' + t.id + '">Ready</button></div></div>'; }).join('') : '<p class="hint">Nothing waiting. Well done.</p>') + '</div>' +
+    (d.done.length ? '<h3>Ready in the last hour</h3><div class="card">' + table([{ h: 'Command', k: 'code' }, { h: 'Table', k: 'table' }, { h: 'Waiter', k: 'waiter' }, { h: 'Ready at', f: function (t) { return esc(String(t.ready_at).slice(11, 16)); } }], d.done) + '</div>' : '');
+  body.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { b.disabled = true; act(call('posReady', +b.dataset.r, st).then(function () { toast('Marked ready.'); posStationTab(body, st); })); b.disabled = false; }; });
+  setTimeout(function () { if (posAlive(body) && SUB.pos === st) posStationTab(body, st).catch(function () {}); }, 15000);
+}
+async function posTablesTab(body, back) {
+  var ts = await call('posOpenTables');
+  body.innerHTML = '<div class="bar"><span class="hint">Tables with things not yet invoiced. Choose a table, tick what is paid now (you can split a table into several bills), then pick how it is paid.</span><button class="btn" id="prf">Refresh</button></div>' + (ts.length ? ts.map(function (t, i) { return '<div class="card"><div class="bar"><b style="font-size:17px">Table ' + esc(t.table) + '</b><span class="badge">' + num(t.unbilled) + ' to invoice</span><button class="btn primary small" data-t="' + i + '">Make an invoice</button></div>' + t.commands.map(function (c) { return '<div class="hint">' + esc(c.code) + ' (' + esc(c.waiter) + ') ' + posStateBadge(c) + '</div><div>' + c.lines.filter(function (l) { return l.remaining > 0; }).map(function (l) { return l.remaining + ' x ' + esc(l.name); }).join(', ') + '</div>'; }).join('') + '</div>'; }).join('') : '<p class="hint">Nothing to invoice right now.</p>');
+  $('#prf', body).onclick = back;
+  body.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { posInvoiceModal(ts[+b.dataset.t], back); }; });
+  setTimeout(function () { if (posAlive(body) && SUB.pos === 'tables' && !document.querySelector('.ov')) back(); }, 30000);
+}
+async function posInvoiceModal(t, back) {
+  var guests = null, lines = [];
+  t.commands.forEach(function (c) { c.lines.forEach(function (l) { if (l.remaining > 0) lines.push({ id: l.id, name: l.name, price: l.price, remaining: l.remaining, code: c.code, ready: l.ready }); }); });
+  var html = '<table><tr><th></th><th>Item</th><th class="n">Price</th><th class="n">Left</th><th class="n">Pay now</th></tr>' + lines.map(function (l) { return '<tr><td><input type="checkbox" data-c="' + l.id + '" checked></td><td>' + esc(l.name) + (l.ready ? '' : ' <span class="hint">(not ready)</span>') + '<div class="hint">' + esc(l.code) + '</div></td><td class="n">' + num(l.price) + '</td><td class="n">' + l.remaining + '</td><td class="n"><input type="number" min="1" max="' + l.remaining + '" value="' + l.remaining + '" data-q="' + l.id + '" style="width:60px"></td></tr>'; }).join('') + '</table>' +
+    '<div class="f"><label>Total to pay now</label><div><b id="itot"></b></div><label>Paid by</label><div><select id="imeth"><option value="CASH">Cash</option><option value="MOMO">Mobile money</option><option value="CARD">Card</option><option value="ROOM">Charge to a guest room</option></select></div><label id="lrec">Cash received</label><div id="drec"><input type="number" id="irec" placeholder="optional"> <span class="hint" id="ichg"></span></div><label id="lrm" style="display:none">Guest in room</label><div id="drm" style="display:none"><select id="iroom"><option value="">Loading...</option></select></div><label>Note</label><div><input id="inote" maxlength="160"></div></div>';
+  var m = modal('Invoice - table ' + t.table, html, [['Cancel'], ['Make the invoice', function (mm) {
+    var sel = lines.filter(function (l) { return $('[data-c="' + l.id + '"]', mm).checked; }).map(function (l) { return { line_id: l.id, qty: +$('[data-q="' + l.id + '"]', mm).value }; });
+    if (!sel.length) { toast('Tick at least one line.', true); return false; }
+    var meth = $('#imeth', mm).value, d = { lines: sel, method: meth, note: $('#inote', mm).value };
+    if (meth === 'CASH') d.received = $('#irec', mm).value; if (meth === 'ROOM') { d.booking_id = +$('#iroom', mm).value; if (!d.booking_id) { toast('Choose the guest room.', true); return false; } }
+    return call('posInvoice', d).then(function (inv) { toast('Invoice ' + inv.code + ' done.'); back(); posInvoiceDone(inv); });
+  }, 'primary']]).el;
+  var calc = function () { var s = 0; lines.forEach(function (l) { if ($('[data-c="' + l.id + '"]', m).checked) s += l.price * Math.max(0, Math.min(l.remaining, +$('[data-q="' + l.id + '"]', m).value || 0)); }); $('#itot', m).textContent = num(s); var r = +$('#irec', m).value; $('#ichg', m).textContent = r && r >= s ? 'Change: ' + num(r - s) : (r ? 'Not enough' : ''); };
+  m.addEventListener('input', calc); m.addEventListener('change', calc); calc();
+  $('#imeth', m).onchange = async function () {
+    var v = this.value; $('#lrec', m).style.display = $('#drec', m).style.display = v === 'CASH' ? '' : 'none'; $('#lrm', m).style.display = $('#drm', m).style.display = v === 'ROOM' ? '' : 'none';
+    if (v === 'ROOM' && !guests) { try { guests = await call('posGuests'); } catch (e) { guests = []; } $('#iroom', m).innerHTML = '<option value="">' + (guests.length ? 'Choose...' : 'Nobody is in the hotel') + '</option>' + guests.map(function (g) { return '<option value="' + g.id + '">Room ' + esc(g.room_number) + ' - ' + esc(g.guest_name) + '</option>'; }).join(''); }
+  };
+}
+function posInvoiceDone(inv) { modal('Invoice ' + inv.code, '<div style="text-align:center"><div style="font-size:24px;font-weight:700">' + esc(inv.code) + '</div><div>Table ' + esc(inv.table) + ' - <b>' + num(inv.total) + '</b></div><div>' + esc(inv.method_label) + (inv.room_number ? ' (room ' + esc(inv.room_number) + ')' : '') + (inv.change ? '<br>Change to give: <b>' + num(inv.change) + '</b>' : '') + '</div></div>', [['Close'], ['Print receipt', function () { posPrintInvoice(inv); return false; }, 'primary', 1]], true); }
+async function posCmdsTab(body, back) {
+  var f = SUB.pc = SUB.pc || { from: TODAY, to: TODAY, q: '' };
+  body.innerHTML = '<div class="bar"><label>From <input type="date" id="pf1" value="' + f.from + '"></label><label>To <input type="date" id="pf2" value="' + f.to + '"></label><input id="pq" placeholder="Code, table or waiter" value="' + esc(f.q) + '"><button class="btn primary" id="pg">Show</button></div><div id="pl"></div>';
+  var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posCommands', f.from, f.to, f.q); $('#pl', body).innerHTML = rows.length ? rows.map(function (c) { return posCmdCard(c, '<div class="bar"><button class="btn small" data-p="' + c.id + '">Print slip</button>' + (has('POS_VOID') && c.state !== 'CANCELLED' && !c.lines.some(function (l) { return l.billed_qty > 0; }) ? '<button class="btn small danger" data-x="' + c.id + '">Cancel</button>' : '') + '</div>'); }).join('') : '<p class="hint">No commands found.</p>'; posWireCmds($('#pl', body), rows, load); };
+  $('#pg', body).onclick = load; $('#pq', body).onkeydown = function (e) { if (e.key === 'Enter') load(); }; load();
+}
+async function posInvTab(body, back) {
+  var f = SUB.pi = SUB.pi || { from: TODAY, to: TODAY, q: '' };
+  body.innerHTML = '<div class="bar"><label>From <input type="date" id="pf1" value="' + f.from + '"></label><label>To <input type="date" id="pf2" value="' + f.to + '"></label><input id="pq" placeholder="Invoice, table or barman" value="' + esc(f.q) + '"><button class="btn primary" id="pg">Show</button></div><div class="card" id="pl"></div>';
+  var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posInvoices', f.from, f.to, f.q), live = rows.filter(function (r) { return r.status !== 'VOID'; }); $('#pl', body).innerHTML = table([{ h: 'Invoice', k: 'code' }, { h: 'Time', f: function (r) { return esc(String(r.created_at).slice(5, 16)); } }, { h: 'Table', k: 'table' }, { h: 'Paid by', f: function (r) { return esc(r.method_label) + (r.room_number ? ' ' + esc(r.room_number) : ''); } }, { h: 'By', k: 'by' }, { h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: '', f: function (r) { return (r.status === 'VOID' ? '<span class="badge bad">Voided</span> ' : '') + '<button class="btn small" data-v="' + r.id + '">Open</button>'; } }], rows, { empty: 'No invoices in this period.' }) + (rows.length ? '<p class="hint">Total of valid invoices: <b>' + num(live.reduce(function (s, r) { return s + r.total; }, 0)) + '</b></p>' : '');
+    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = async function () { var i = await call('posInvoiceGet', +b.dataset.v); var btns = [['Close'], ['Print receipt', function () { posPrintInvoice(i); return false; }, 'primary', 1]]; if (has('POS_VOID') && i.status !== 'VOID') btns.splice(1, 0, ['Void this invoice', function (mm, close) { close(); ask('Void ' + i.code, [['r', 'Why is it voided?', 'text', '']], function (g) { return call('posVoidInvoice', i.id, g('r')).then(function () { toast('Voided.'); load(); }); }, 'Void'); return false; }, 'danger', 1]); modal('Invoice ' + i.code, '<p>Table ' + esc(i.table) + ' - ' + esc(i.created_at) + ' - ' + esc(i.by) + '</p>' + table([{ h: 'Item', k: 'name' }, { h: 'Command', k: 'command' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Total', n: 1, f: function (l) { return num(l.total); } }], i.lines) + '<p><b>' + num(i.total) + '</b> - ' + esc(i.method_label) + (i.room_number ? ' (room ' + esc(i.room_number) + ' ' + esc(i.guest_name) + ')' : '') + (i.status === 'VOID' ? '<br><span class="err">Voided by ' + esc(i.void_by) + ': ' + esc(i.void_reason) + '</span>' : '') + '</p>', btns, true); }; });
+  };
+  $('#pg', body).onclick = load; $('#pq', body).onkeydown = function (e) { if (e.key === 'Enter') load(); }; load();
+}
+
+
+// =====================================================================
+// CONSUMPTION HISTORY (stage 41): what guests, parties and rooms consumed (everything charged to room bills).
+// =====================================================================
+var CONS_TYPES = [['inhouse', 'Everyone in the hotel now'], ['guest', 'One guest'], ['party', 'A family, couple or group'], ['room', 'One room'], ['all', 'Whole hotel (a period)']];
+function openConsumption(type, id, label) { SUB.cn = { type: type, id: id || 0, label: label || '', from: '', to: '', cat: '', q: '' }; PAGE = 'consumption'; draw(); }
+function consKpis(k) { return '<div class="grid">' + kpi('Consumed', money(k.consumed)) + kpi('Discounts', money(k.discounts)) + kpi('Net', money(k.net)) + kpi('Items', num(k.items)) + kpi('Stays', num(k.stays)) + kpi('Rooms', num(k.rooms)) + '</div>'; }
+function consStayHtml(s, withCsv) {
+  var shared = /,/.test(String(s.people || ''));
+  return '<div class="card"><div class="bar"><b>Room ' + esc(s.room_number) + '</b> <span>' + esc(s.guest_name) + '</span> ' + pill(s.status) + '<span class="hint">B' + s.booking_id + ' - ' + esc(s.check_in) + ' to ' + esc(s.check_out) + '</span><span style="flex:1"></span><b>' + money(s.consumed) + '</b></div>' +
+    (shared ? '<div class="hint">In the room: ' + esc(s.people) + '. The consumption belongs to the whole room, it is not split between these people.</div>' : '') +
+    (s.lines.length ? table([{ h: 'When', f: function (l) { return esc(String(l.at).slice(0, 16)); } }, { h: 'Item', f: function (l) { return esc(l.item) + (l.discount ? ' <span class="badge">discount</span>' : ''); } }, { h: 'Qty', n: 1, f: function (l) { return l.discount ? '' : num(l.qty); } }, { h: 'Category', k: 'category' }, { h: 'Amount', n: 1, f: function (l) { return num(l.amount); } }, { h: 'Added by', k: 'by' }], s.lines) : '<p class="hint">Nothing consumed in this period.</p>') +
+    '<div class="hint">Stay bill: room ' + num(s.room_total) + ' + consumption = ' + num(s.bill_total) + ', paid ' + num(s.paid) + ', balance ' + num(s.balance) + '</div><div class="acts"><button class="btn small" data-fo="' + s.booking_id + '">Open bill</button></div></div>';
+}
+function consPrint(d) {
+  var f = function (x) { return esc(x); };
+  var sec = d.stays.map(function (s) { return '<h4 style="margin:12px 0 2px">Room ' + f(s.room_number) + ' - ' + f(s.guest_name) + ' (' + f(s.check_in) + ' to ' + f(s.check_out) + ') - ' + num(s.consumed) + '</h4>' + (s.lines.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px">' + s.lines.map(function (l) { return '<tr><td>' + f(String(l.at).slice(0, 16)) + '</td><td>' + f(l.item) + '</td><td>' + (l.discount ? '' : num(l.qty)) + '</td><td>' + f(l.category) + '</td><td style="text-align:right">' + num(l.amount) + '</td></tr>'; }).join('') + '</table>' : '<div style="font-size:12px">Nothing consumed.</div>'); }).join('');
+  $('#printArea').innerHTML = '<h2>' + esc(SET.hotel_name) + '</h2><h3>Consumption - ' + f(d.title) + '</h3><div>' + f(d.sub) + (d.from || d.to ? ' - ' + f(d.from) + ' to ' + f(d.to) : '') + '</div><p>Consumed <b>' + num(d.kpis.consumed) + '</b>, discounts ' + num(d.kpis.discounts) + ', net <b>' + num(d.kpis.net) + '</b> (' + d.kpis.items + ' items, ' + d.kpis.stays + ' stays)</p>' + sec;
+  window.print();
+}
+function consCsv(d) {
+  var rows = []; d.stays.forEach(function (s) { s.lines.forEach(function (l) { rows.push({ when: String(l.at).slice(0, 16), room: s.room_number, guest: s.guest_name, stay: 'B' + s.booking_id, item: l.item, qty: l.discount ? '' : l.qty, category: l.category, amount: l.amount, by: l.by }); }); });
+  csv('consumption_' + String(d.title).replace(/[^a-z0-9]+/gi, '_'), [{ h: 'When', k: 'when' }, { h: 'Room', k: 'room' }, { h: 'Guest', k: 'guest' }, { h: 'Stay', k: 'stay' }, { h: 'Item', k: 'item' }, { h: 'Qty', k: 'qty' }, { h: 'Category', k: 'category' }, { h: 'Amount', k: 'amount' }, { h: 'Added by', k: 'by' }], rows);
+}
+PAGES.consumption = async function (el) {
+  var S = SUB.cn = SUB.cn || { type: 'inhouse', id: 0, label: '', from: '', to: '', cat: '', q: '' }, cats = await call('consumptionCategories');
+  el.innerHTML = '<h2>Consumption history</h2><p class="hint">Everything charged to room bills (meals, drinks, minibar, laundry, services, restaurant charged to room). Charges belong to a room stay: for a guest or a party you see every stay they were part of.</p>' +
+    '<div class="card"><div class="bar"><label>Look at <select id="ct">' + CONS_TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (S.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label>' +
+    '<span id="cwho"></span></div><div class="bar"><label>From <input type="date" id="cf" value="' + esc(S.from) + '"></label><label>To <input type="date" id="cto" value="' + esc(S.to) + '"></label><label>Category <select id="cc"><option value="">All</option>' + cats.map(function (c) { return '<option' + (S.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label><input id="cq" placeholder="Search an item" value="' + esc(S.q) + '"><button class="btn primary" id="cgo">Show</button></div><div id="cpick"></div></div><div id="cout"></div>';
+  var who = $('#cwho', el), pick = $('#cpick', el), out = $('#cout', el), cur = null;
+  var drawWho = async function () {
+    var t = $('#ct', el).value; pick.innerHTML = '';
+    if (t === 'inhouse' || t === 'all') { who.innerHTML = t === 'all' ? '<span class="hint">Choose a period of up to 3 months (empty = the last 7 days).</span>' : ''; return; }
+    if (t === 'room') { var rs = await call('consumptionFind', 'room', ''); who.innerHTML = '<select id="cwr">' + rs.map(function (r) { return '<option value="' + r.id + '"' + (S.id === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select>'; $('#cwr', el).onchange = function () { S.id = +this.value; }; if (!S.id && rs.length) S.id = rs[0].id; if (S.id && !rs.some(function (r) { return r.id === S.id; }) && rs.length) S.id = rs[0].id; return; }
+    who.innerHTML = '<input id="cs" placeholder="' + (t === 'guest' ? 'Name, phone or ID' : 'Name of the family or group, or a member') + '" style="min-width:240px"><button class="btn" id="csb">Find</button> <b id="csel">' + (S.id && S.label ? esc(S.label) : '') + '</b>';
+    var find = async function () { var rs = await call('consumptionFind', t, $('#cs', el).value); pick.innerHTML = rs.length ? table([{ h: 'Name', k: 'label' }, { h: '', k: 'sub' }, { h: '', f: function (r) { return '<button class="btn small primary" data-pk="' + r.id + '">Choose</button>'; } }], rs) : '<p class="hint">Nobody found.</p>'; pick.querySelectorAll('[data-pk]').forEach(function (b) { b.onclick = function () { var r = rs.filter(function (x) { return x.id === +b.dataset.pk; })[0]; S.id = r.id; S.label = r.label; $('#csel', el).textContent = r.label; pick.innerHTML = ''; show(); }; }); };
+    $('#csb', el).onclick = find; $('#cs', el).onkeydown = function (e) { if (e.key === 'Enter') find(); };
+    if (!S.id) find();
+  };
+  var show = async function () {
+    S.type = $('#ct', el).value; S.from = $('#cf', el).value; S.to = $('#cto', el).value; S.cat = $('#cc', el).value; S.q = $('#cq', el).value;
+    if ((S.type === 'guest' || S.type === 'party') && !S.id) { out.innerHTML = '<p class="hint">Find and choose ' + (S.type === 'guest' ? 'the guest' : 'the family or group') + ' first.</p>'; return; }
+    var d = cur = await call('consumption', { type: S.type, id: S.id, from: S.from, to: S.to, category: S.cat, q: S.q });
+    out.innerHTML = '<div class="card"><div class="bar"><h3 style="margin:0">' + esc(d.title) + '</h3><span class="hint">' + esc(d.sub) + (d.from || d.to ? ' - ' + esc(d.from) + ' to ' + esc(d.to) : '') + '</span><span style="flex:1"></span><button class="btn small" id="cpr">Print</button><button class="btn small" id="ccs">Download (CSV)</button></div>' + consKpis(d.kpis) +
+      (d.members ? '<div class="hint">Members: ' + d.members.map(function (m) { return esc(m.name); }).join(', ') + '</div>' : '') + '</div>' +
+      (d.kpis.items || d.kpis.discounts ? '<div class="two"><div class="card"><h3>By category</h3>' + table([{ h: 'Category', k: 'name' }, { h: 'Items', n: 1, k: 'count' }, { h: 'Amount', n: 1, f: function (c) { return num(c.amount); } }], d.categories) + '</div><div class="card"><h3>Most consumed</h3>' + table([{ h: 'Item', k: 'name' }, { h: 'Qty', n: 1, f: function (c) { return num(c.qty); } }, { h: 'Amount', n: 1, f: function (c) { return num(c.amount); } }], d.top) + '</div></div>' + (d.days.length > 1 ? '<div class="card"><h3>By day</h3>' + bars(d.days, 'amount', 'name') + '</div>' : '') : '') +
+      (d.truncated ? '<p class="err">Too many lines to show: only the first 3,000 are listed. Choose a shorter period. The totals above are complete.</p>' : '') +
+      (d.stays.length ? d.stays.map(consStayHtml).join('') : '<div class="card"><p class="hint">No stays or consumption found for this choice.</p></div>');
+    $('#cpr', out).onclick = function () { consPrint(d); }; $('#ccs', out).onclick = function () { consCsv(d); };
+    out.querySelectorAll('[data-fo]').forEach(function (b) { b.onclick = function () { openFolio(+b.dataset.fo); }; });
+  };
+  $('#ct', el).onchange = function () { S.type = this.value; S.id = 0; S.label = ''; drawWho().then(function () { if (S.type === 'inhouse' || S.type === 'room' || S.type === 'all') show(); else out.innerHTML = ''; }); };
+  $('#cgo', el).onclick = show; $('#cq', el).onkeydown = function (e) { if (e.key === 'Enter') show(); };
+  await drawWho(); if (S.type === 'inhouse' || S.type === 'all' || S.id) await show();
+};
+
 async function adminMenu(el, body) {
   var ms = await call('menu', true);
-  body.innerHTML = '<div class="bar"><button class="btn primary" id="add">Add item</button></div><div class="card">' + table([{ h: 'Item', k: 'name' }, { h: 'Category', k: 'category' }, { h: 'Price', n: 1, f: function (r) { return num(r.price); } }, { h: 'On sale', f: function (r) { return r.active ? 'Yes' : 'No'; } }, { h: '', f: function (r) { return '<button class="btn small" data-e="' + r.id + '">Edit</button>'; } }], ms, { empty: 'The menu is empty.' }) + '</div>';
-  var em = function (m) { ask(m.id ? 'Edit item' : 'Add item', [['n', 'Name', 'text', m.name], ['c', 'Category', 'select', m.category || 'Meals', ['Meals', 'Drinks', 'Minibar', 'Transport', 'Services', 'Other']], ['p', 'Price', 'number', m.price], ['a', 'On sale', 'check', m.id ? m.active : 1]], function (g) { return call('saveMenuItem', { id: m.id, name: g('n'), category: g('c'), price: g('p'), active: g('a') ? 1 : 0 }).then(function () { PAGES.admin(el); }); }); };
+  body.innerHTML = '<div class="bar"><button class="btn primary" id="add">Add item</button></div><div class="card">' + table([{ h: 'Item', k: 'name' }, { h: 'Category', k: 'category' }, { h: 'Price', n: 1, f: function (r) { return num(r.price); } }, { h: 'Prepared at', f: function (r) { return r.station === 'NONE' ? '-' : r.station === 'BAR' ? 'Bar' : 'Kitchen'; } }, { h: 'On sale', f: function (r) { return r.active ? 'Yes' : 'No'; } }, { h: '', f: function (r) { return '<button class="btn small" data-e="' + r.id + '">Edit</button>'; } }], ms, { empty: 'The menu is empty.' }) + '</div>';
+  var em = function (m) { ask(m.id ? 'Edit item' : 'Add item', [['n', 'Name', 'text', m.name], ['c', 'Category', 'select', m.category || 'Meals', ['Meals', 'Drinks', 'Minibar', 'Transport', 'Services', 'Other']], ['p', 'Price', 'number', m.price], ['s', 'Prepared at', 'select', m.station_set || '', [['', 'Automatic (by category)'], ['KITCHEN', 'Kitchen'], ['BAR', 'Bar'], ['NONE', 'Nowhere (no slip)']]], ['a', 'On sale', 'check', m.id ? m.active : 1]], function (g) { return call('saveMenuItem', { id: m.id, name: g('n'), category: g('c'), price: g('p'), station: g('s'), active: g('a') ? 1 : 0 }).then(function () { PAGES.admin(el); }); }); };
   $('#add', el).onclick = function () { em({}); };
   body.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { em(ms.filter(function (m) { return m.id === +b.dataset.e; })[0]); }; });
 }
