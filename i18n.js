@@ -1146,6 +1146,7 @@
  "Members to register (": "Abagomba kwandikwa (",
  "Menu": "Menu",
  "Menu stock": "Sitoke y'ibiri ku rutonde",
+ "Menu stock: type how many of each menu item (Fanta, Beer...) are held, so waiters cannot order more": "Sitoke y'ibiri ku rutonde: andika umubare wa buri kintu (Fanta, Beer...) ufite, kugira ngo abakoresha batabasha gutumiza birenze",
  "Message": "Ubutumwa",
  "Message copied.": "Ubutumwa bwakoporowe.",
  "Message for the guest": "Ubutumwa ku mushyitsi",
