@@ -256,13 +256,20 @@ function bars(rows, key, label, color) {
 }
 var kpi = function (l, v) { return '<div class="kpi"><span>' + esc(l) + '</span><b>' + v + '</b></div>'; };
 
+var BIZ_LOOK = { hotel: ['Hotel', '#0b2545', '#1b4f8a', '🏨'], shop: ['Shop', '#3b1d6e', '#6d3fc4', '🛒'], pharmacy: ['Pharmacy', '#064e3b', '#0f8f66', '💊'], rental: ['House rentals', '#78350f', '#b45f0c', '🏠'], studio: ['Photography studio', '#1f2937', '#be185d', '📷'] };
+/** Every kind of business looks different (colour, small icon, title) so nobody mistakes one for another. */
+function applyBiz(type, name) {
+  var x = BIZ_LOOK[type]; if (!x) return;
+  try { var r = document.documentElement.style; r.setProperty('--navy', x[1]); r.setProperty('--navy2', x[2]); document.title = (name ? name + ' - ' : '') + x[0]; var l = document.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); } l.type = 'image/svg+xml'; l.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">' + x[3] + '</text></svg>'); } catch (e) { }
+}
 function draw() {
   var app = $('#app');
   if (BOOT.needsSetup) return drawSetup(app);
   if (!TOKEN) return drawLogin(app);
+  if (SET && SET.business_type) applyBiz(SET.business_type, SET.hotel_name);
   var pages = navPages();
   if (!PAGE || !(pages.some(function (p) { return p[0] === PAGE; }) || (PAGE === 'messages' && has('MESSAGES')))) PAGE = pages.length ? pages[0][0] : 'dashboard';
-  app.innerHTML = '<div class="shell"><header><div><h1>' + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + '</small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + bellButton() + ' <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
+  app.innerHTML = '<div class="shell"><header><div><h1>' + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + ' - <b>' + esc((BIZ_LOOK[SET.business_type] || ['Hotel'])[0]) + '</b></small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + bellButton() + ' <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
   $('#nav').innerHTML = pages.map(function (p) { return '<button data-p="' + p[0] + '" class="' + (p[0] === PAGE ? 'on' : '') + '">' + p[1] + '</button>'; }).join('');
   $('#nav').onclick = function (e) { var b = e.target.closest('button'); if (b) { PAGE = b.dataset.p; draw(); } };
   $('#out').onclick = function () { signOut(); };
@@ -396,7 +403,11 @@ function drawLogin(app) {
       SET = await call('settings'); draw();
     } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
   };
-  $('#bc').value = bizCode(); $('#go').onclick = go; $('#p').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  $('#bc').value = bizCode(); $('#go').onclick = go;
+  server('bizInfo', []).then(function (r) {
+    if (!r || !r.ok || !r.data) return; var d = r.data; if (d.type) applyBiz(d.type, d.name);
+    if (d.locked) { $('#bc').value = ''; var w = $('#bc').parentNode; w.style.display = 'none'; var h = $('.login h2'); if (h) h.textContent = (d.name || 'Sign in') + ' - ' + (BIZ_LOOK[d.type] || [''])[0]; }
+  }).catch(function () { }); $('#p').onkeydown = function (e) { if (e.key === 'Enter') go(); };
 }
 function changePassword() {
   ask('Change my password', [['old', 'Old password', 'password'], ['n1', 'New password (8+)', 'password'], ['n2', 'Repeat new', 'password']], function (g) {
@@ -3335,6 +3346,11 @@ PAGES.insurance = async function (el) {
 };
 
 
+
+
+
+
+
 // ====================================================================
 // PHOTOGRAPHY STUDIO SCREENS (business type 'studio')
 // ====================================================================
@@ -3348,11 +3364,14 @@ var stuPill = function (s) { var x = STU_ST[s] || ['OPEN', s]; return pillL(x[0]
 var stuMethod = function (m) { var x = STU_METHODS.filter(function (y) { return y[0] === m; })[0]; return x ? x[1] : m; };
 function studioNav() {
   var p = [];
+  if (has('STUDIO_BOOK')) p.push(['srec', 'Record a client']);
   if (has('DASH')) p.push(['dashboard', 'Dashboard']);
-  if (has('STUDIO_BOOK')) p.push(['snew', 'New booking']);
-  if (has('STUDIO_BOOK', 'STUDIO_PAY', 'STUDIO_WORK', 'STUDIO_REPORTS', 'STUDIO_SETUP')) p.push(['sjobs', 'Bookings']);
+  if (has('STUDIO_BOOK', 'STUDIO_PAY', 'STUDIO_WORK', 'STUDIO_REPORTS', 'STUDIO_SETUP')) p.push(['sjobs', 'Clients list']);
+  if (has('STUDIO_BOOK', 'STUDIO_PAY', 'STUDIO_REPORTS')) p.push(['sclients', 'Client details']);
+  if (has('STUDIO_BOOK', 'STUDIO_PAY', 'STUDIO_SETUP')) p.push(['sprices', 'Prices']);
+  if (has('STUDIO_BOOK')) p.push(['snew', 'Reservation']);
   if (has('STUDIO_BOOK', 'STUDIO_WORK', 'STUDIO_REPORTS', 'STUDIO_SETUP')) p.push(['scal', 'Calendar']);
-  if (has('STUDIO_BOOK', 'STUDIO_PAY', 'STUDIO_REPORTS')) p.push(['sclients', 'Clients']);
+  if (has('STUDIO_PAY', 'STUDIO_REPORTS')) p.push(['sclose', 'Daily cash']);
   if (has('STUDIO_EXPENSES')) p.push(['sexp', 'Expenses']);
   if (has('STUDIO_REPORTS')) p.push(['sreports', 'Reports']);
   if (has('STUDIO_SETUP')) p.push(['ssetup', 'Setup']);
@@ -3371,7 +3390,7 @@ function stuDue(r) {
   var n = r.days_to_due; return esc(r.due_date) + (r.late ? ' <b class="err">late ' + (-n) + 'd</b>' : n === 0 ? ' <b>today</b>' : n === 1 ? ' <small>tomorrow</small>' : n != null ? ' <small>in ' + n + 'd</small>' : '');
 }
 function stuCols(money, extra) {
-  var c = [{ h: 'Ref', k: 'ref' }, { h: 'Shoot', f: stuWhen }, { h: 'Client', f: function (r) { return esc(r.client) + '<br><small>' + esc(r.phone) + '</small>'; } }, { h: 'For', f: function (r) { return esc(r.title) + (r.location_type === 'ON_SITE' ? '<br><small>at ' + esc(r.place) + '</small>' : ''); } }, { h: 'Photographer', f: function (r) { return esc(r.photographer || '-'); } }, { h: 'Stage', f: function (r) { return stuPill(r.status); } }, { h: 'Pictures due', f: stuDue }];
+  var c = [{ h: 'Ref', k: 'ref' }, { h: 'Shoot', f: stuWhen }, { h: 'Client', f: function (r) { return esc(r.client) + '<br><small>' + esc(r.phone) + '</small>'; } }, { h: 'For', f: function (r) { return esc(r.title) + (r.location_type === 'ON_SITE' ? '<br><small>at ' + esc(r.place) + '</small>' : ''); } }, { h: 'Photographer', f: function (r) { return esc(r.photographer || '-'); } }, { h: 'Stage', f: function (r) { return stuPill(r.status); } }, { h: 'Pictures', n: 1, f: function (r) { return r.photos_count ? num(r.photos_count) : ''; } }, { h: 'Pictures due', f: stuDue }];
   if (money) c.push({ h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: 'Owes', n: 1, f: function (r) { return r.balance > 0 ? '<b class="err">' + num(r.balance) + '</b>' : '<span class="hint">paid</span>'; } });
   return extra ? c.concat(extra) : c;
 }
@@ -3395,23 +3414,23 @@ function stuOpen(id, after) {
       (v.photos_count ? '<label>Photos taken</label><div>' + num(v.photos_count) + '</div>' : '') + (v.gallery_link ? '<label>Gallery link</label><div><a target="_blank" rel="noopener" href="' + esc(v.gallery_link) + '">' + esc(v.gallery_link) + '</a></div>' : '') + (v.notes ? '<label>Notes</label><div>' + esc(v.notes) + '</div>' : '') + (v.cancel_reason ? '<label>Reason</label><div class="err">' + esc(v.cancel_reason) + '</div>' : '') + '</div>';
     var pay = '';
     if (money) {
-      pay = '<h4>Money</h4>' + table([{ h: 'Item', k: 'name' }, { h: 'Qty', n: 1, f: function (l) { return num(l.qty, 2); } }, { h: 'Price', n: 1, f: function (l) { return num(l.unit_price); } }, { h: 'Amount', n: 1, f: function (l) { return num(l.line_total); } }], v.lines) +
+      pay = '<h4>Money</h4>' + table([{ h: 'Item', f: function (l) { return esc(l.name) + (l.includes ? '<br><small>' + l.includes.split('\n').map(esc).join(' &middot; ') + '</small>' : ''); } }, { h: 'Qty', n: 1, f: function (l) { return num(l.qty, 2); } }, { h: 'Price', n: 1, f: function (l) { return num(l.unit_price); } }, { h: 'Amount', n: 1, f: function (l) { return num(l.line_total); } }], v.lines) +
         '<p>' + (v.discount ? 'Discount: <b>' + num(v.discount) + '</b> &nbsp; ' : '') + 'Total <b>' + money_(v.total) + '</b> &nbsp; Paid <b>' + money_(v.paid) + '</b> &nbsp; ' + (v.balance > 0 ? 'Still owes <b class="err">' + money_(v.balance) + '</b>' : '<b>Fully paid</b>') + '</p>' +
         (v.payments.length ? table([{ h: 'Receipt', k: 'receipt_no' }, { h: 'When', f: function (p) { return esc(String(p.paid_at).slice(0, 16)); } }, { h: 'Type', f: function (p) { return esc(p.kind === 'REFUND' ? 'Refund' : p.kind === 'DEPOSIT' ? 'Deposit' : 'Payment'); } }, { h: 'How', f: function (p) { return esc(stuMethod(p.method)); } }, { h: 'Amount', n: 1, f: function (p) { return num(p.amount); } }, { h: 'By', k: 'by' }, { h: '', f: function (p) { return '<button class="btn small" data-rc="' + p.id + '">Receipt</button>'; } }], v.payments) : '<p class="hint">No payment yet.</p>');
     }
     var acts = '';
     if (v.can_pay && money && v.status !== 'CANCELLED' && v.status !== 'NO_SHOW' && v.balance > 0) acts += '<button class="btn primary" id="a_pay">Take payment</button> ';
     var lab = function (t) { var fi = STU_ORDER.indexOf(v.status), ti = STU_ORDER.indexOf(t); return t === 'SHOT' ? 'Photos taken' : t === 'EDITING' ? (ti < fi ? 'Back to editing' : 'Start editing') : t === 'READY' ? (ti < fi ? 'Back to ready' : 'Pictures are ready') : t === 'DELIVERED' ? 'Hand over to the client' : t === 'CANCELLED' ? 'Cancel booking' : t === 'NO_SHOW' ? 'Client did not come' : t === 'BOOKED' ? (v.status === 'SHOT' ? 'Back to booked' : 'Reopen booking') : t; };
-    (v.next || []).forEach(function (t, i) { if (v.kind === 'WALKIN' && t !== 'READY') return; var bad = t === 'CANCELLED' || t === 'NO_SHOW', back = STU_ORDER.indexOf(t) >= 0 && STU_ORDER.indexOf(t) < STU_ORDER.indexOf(v.status); var allowed = bad || v.status === 'CANCELLED' || v.status === 'NO_SHOW' || v.status === 'DELIVERED' || (v.status === 'SHOT' && t === 'BOOKED') ? v.can_book : v.can_work; if (allowed) acts += '<button class="btn' + (i === 0 && !back ? ' primary' : bad ? ' danger' : '') + ' small" data-st="' + t + '">' + lab(t) + '</button> '; });
+    (v.next || []).forEach(function (t, i) { if (v.kind === 'WALKIN' && t !== 'READY') return; var bad = t === 'CANCELLED' || t === 'NO_SHOW', back = STU_ORDER.indexOf(t) >= 0 && STU_ORDER.indexOf(t) < STU_ORDER.indexOf(v.status); var cancelish = bad || v.status === 'CANCELLED' || v.status === 'NO_SHOW' || v.status === 'DELIVERED', allowed = cancelish ? v.can_cancel : (v.status === 'SHOT' && t === 'BOOKED') ? v.can_book : v.can_work; if (allowed) acts += '<button class="btn' + (i === 0 && !back ? ' primary' : bad ? ' danger' : '') + ' small" data-st="' + t + '">' + lab(t) + '</button> '; });
     if (open && v.can_book && v.kind === 'BOOKING') acts += '<button class="btn small" id="a_edit">Change booking</button> <button class="btn small" id="a_due">Change delivery date</button> <button class="btn small" id="a_crew">Change photographer</button> ';
     if ((v.can_work || v.can_book) && open) acts += '<button class="btn small" id="a_info">Photos / link / notes</button> ';
-    if (v.can_pay && money && v.paid > 0) acts += '<button class="btn small" id="a_ref">Refund</button> ';
+    if (v.can_refund && money && v.paid > 0) acts += '<button class="btn small" id="a_ref">Refund</button> ';
     var wa = ''; if (v.status === 'BOOKED' && v.kind === 'BOOKING') wa = stuWa(v.phone, stuMsgRemind(v), 'WhatsApp: remind about the shoot'); if (v.status === 'READY') wa = stuWa(v.phone, stuMsgReady({ client: v.client, ref: v.ref, gallery_link: v.gallery_link, balance: v.balance || 0 }), 'WhatsApp: pictures are ready');
     var hist = '<h4>History</h4>' + table([{ h: 'When', f: function (l) { return esc(String(l.at).slice(0, 16)); } }, { h: 'Stage', f: function (l) { return stuPill(l.status); } }, { h: 'By', k: 'by' }, { h: 'Note', k: 'note' }], v.log);
     box.innerHTML = info + '<div class="bar">' + acts + wa + '<button class="btn small" id="a_print">Print</button></div>' + pay + hist;
     var moneyFmt = function (n) { return num(n) + ' ' + v.currency; };
     $$('[data-rc]', box).forEach(function (b) { b.onclick = function () { stuShowReceipt(+b.dataset.rc); }; });
-    if ($('#a_print', box)) $('#a_print', box).onclick = function () { stuPrint(stuConfirmHtml(v)); };
+    if ($('#a_print', box)) $('#a_print', box).onclick = async function () { var c = await rawCall('studioSettings', []); stuPrint(stuConfirmHtml(v, c.ok ? c.data.terms : '')); };
     if ($('#a_pay', box)) $('#a_pay', box).onclick = function () { ask('Take payment (owes ' + moneyFmt(v.balance) + ')', [['a', 'Amount', 'number', v.balance], ['m', 'Paid by', 'select', 'CASH', STU_METHODS], ['n', 'Note (optional)', 'text', '']], function (g) { return call('studioPay', { job_id: v.id, amount: g('a'), method: g('m'), note: g('n') }).then(function (p) { toast('Payment saved.'); if (after) after(); render(); stuShowReceipt(p.id); }); }, 'Save payment'); };
     if ($('#a_ref', box)) $('#a_ref', box).onclick = function () { ask('Refund (paid so far ' + moneyFmt(v.paid) + ')', [['a', 'Amount to give back', 'number', ''], ['m', 'Given by', 'select', 'CASH', STU_METHODS], ['r', 'Reason (required)', 'text', '']], function (g) { return call('studioRefund', { job_id: v.id, amount: g('a'), method: g('m'), reason: g('r') }).then(function (p) { toast('Refund saved.'); if (after) after(); render(); stuShowReceipt(p.id); }); }, 'Save refund'); };
     if ($('#a_edit', box)) $('#a_edit', box).onclick = function () { SUB.sedit = v.id; PAGE = 'snew'; h.close(); draw(); };
@@ -3430,10 +3449,10 @@ function stuOpen(id, after) {
   var money_ = function (n) { return num(n) + ' ' + SET.currency; };
   return render();
 }
-function stuConfirmHtml(v) {
+function stuConfirmHtml(v, terms) {
   var money = v.total !== undefined;
   return '<div style="max-width:640px">' + docHead() + '<h3>Booking ' + esc(v.ref) + '</h3><p>Client: <b>' + esc(v.client) + '</b>' + (v.phone ? ' - ' + esc(v.phone) : '') + '<br>' + esc(v.title) + '<br>Shoot: <b>' + esc(v.shoot_date) + (v.start_time ? ' ' + esc(v.start_time) + '-' + esc(v.end_time) : '') + '</b>' + (v.location_type === 'ON_SITE' ? ' at ' + esc(v.place) : ' in the studio') + (v.photographer ? '<br>Photographer: ' + esc(v.photographer) : '') + '<br>Pictures will be ready on: <b>' + esc(v.due_date || '-') + '</b></p>' +
-    (money ? '<table style="width:100%;border-collapse:collapse">' + v.lines.map(function (l) { return '<tr><td>' + esc(l.name) + ' x ' + num(l.qty, 2) + '</td><td style="text-align:right">' + num(l.line_total) + '</td></tr>'; }).join('') + '</table><p>' + (v.discount ? 'Discount: ' + num(v.discount) + '<br>' : '') + 'Total: <b>' + num(v.total) + ' ' + esc(v.currency) + '</b><br>Paid: ' + num(v.paid) + '<br>Balance: <b>' + num(v.balance) + '</b></p>' : '') + '<p style="font-size:12px">Please keep this paper and bring it when you come for your pictures.</p>' + docFoot() + '</div>';
+    (money ? '<table style="width:100%;border-collapse:collapse">' + v.lines.map(function (l) { return '<tr><td>' + esc(l.name) + ' x ' + num(l.qty, 2) + (l.includes ? '<br><small>Includes: ' + l.includes.split('\n').map(esc).join(', ') + '</small>' : '') + '</td><td style="text-align:right">' + num(l.line_total) + '</td></tr>'; }).join('') + '</table><p>' + (v.discount ? 'Discount: ' + num(v.discount) + '<br>' : '') + 'Total: <b>' + num(v.total) + ' ' + esc(v.currency) + '</b><br>Paid: ' + num(v.paid) + '<br>Balance: <b>' + num(v.balance) + '</b></p>' : '') + '<p style="font-size:12px">Please keep this paper and bring it when you come for your pictures.</p>' + (terms ? '<p style="font-size:12px"><b>Terms</b><br>' + String(terms).split('\n').map(esc).join('<br>') + '</p>' : '') + docFoot() + '</div>';
 }
 /** Move a booking to another stage, asking only for what that stage needs. */
 function stuMove(v, to, done) {
@@ -3446,7 +3465,7 @@ function stuMove(v, to, done) {
     var r = await send({ delivery_method: g('d'), note: g('n') });
     if (!r.ok && /still owes/.test(r.error)) {
       toast(r.error, true);
-      if (v.can_pay) return new Promise(function (res) { modal('Not fully paid', '<p>' + esc(r.error) + '</p><p>Best: close this and take the payment first. Only if the client must leave with the pictures now, write why:</p><div class="f"><label>Why</label><input id="why"></div>', [['Cancel', function () { res(false); }], ['Hand over anyway', async function (m) { var r2 = await send({ delivery_method: g('d'), allow_unpaid: true, note: $('#why', m).value }); if (!r2.ok) { toast(r2.error, true); res(false); return false; } toast('Saved.'); done(); res(true); }, 'danger']], true); });
+      if (v.can_refund) return new Promise(function (res) { modal('Not fully paid', '<p>' + esc(r.error) + '</p><p>Best: close this and take the payment first. Only if the client must leave with the pictures now, write why:</p><div class="f"><label>Why</label><input id="why"></div>', [['Cancel', function () { res(false); }], ['Hand over anyway', async function (m) { var r2 = await send({ delivery_method: g('d'), allow_unpaid: true, note: $('#why', m).value }); if (!r2.ok) { toast(r2.error, true); res(false); return false; } toast('Saved.'); done(); res(true); }, 'danger']], true); });
       return false;
     }
     return fin(r);
@@ -3459,8 +3478,8 @@ function stuMove(v, to, done) {
 function stuLines(box, st, svcs, canPrice, onChange) {
   var draw = function () {
     var sub = st.lines.reduce(function (s, l) { return s + (+l.qty || 0) * (+l.unit_price || 0); }, 0);
-    box.innerHTML = '<div class="bar"><select id="lsv" style="min-width:240px"><option value="">+ Add a service from the price list...</option>' + svcs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + ' - ' + num(s.price) + '</option>'; }).join('') + '</select><button type="button" class="btn small" id="lcu">+ Other item</button></div>' +
-      (st.lines.length ? '<table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th><th></th></tr>' + st.lines.map(function (l, i) { return '<tr><td>' + (l.service_id ? esc(l.name) : '<input data-n="' + i + '" value="' + esc(l.name) + '" placeholder="What is it?" style="width:170px">') + '</td><td class="n"><input data-q="' + i + '" type="number" min="0" step="1" value="' + esc(l.qty) + '" style="width:64px"></td><td class="n"><input data-p="' + i + '" type="number" min="0" value="' + esc(l.unit_price) + '" style="width:100px"' + (l.service_id && !canPrice ? ' readonly title="Only a manager can change the price"' : '') + '></td><td class="n">' + num((+l.qty || 0) * (+l.unit_price || 0)) + '</td><td><button type="button" class="btn small danger" data-x="' + i + '">x</button></td></tr>'; }).join('') + '</table>' : '<p class="hint">Nothing added yet. Choose a service in the list above.</p>') + '<p><b>Subtotal: ' + money(sub) + '</b></p>';
+    box.innerHTML = '<div class="bar"><select id="lsv" style="min-width:240px"><option value="">+ Add a package or service from the price list...</option>' + ['PACKAGE', 'SERVICE'].map(function (k) { var L = svcs.filter(function (s) { return (s.kind === 'PACKAGE' ? 'PACKAGE' : 'SERVICE') === k; }); return L.length ? '<optgroup label="' + (k === 'PACKAGE' ? 'Packages' : 'Services') + '">' + L.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + ' - ' + num(s.price) + '</option>'; }).join('') + '</optgroup>' : ''; }).join('') + '</select><button type="button" class="btn small" id="lcu">+ Other item</button></div>' +
+      (st.lines.length ? '<table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th><th></th></tr>' + st.lines.map(function (l, i) { return '<tr><td>' + (l.service_id ? esc(l.name) + (function () { var sv = svcs.filter(function (x) { return x.id === l.service_id; })[0]; return sv && sv.includes ? '<br><small>' + sv.includes.split('\n').map(esc).join(' &middot; ') + '</small>' : ''; })() : '<input data-n="' + i + '" value="' + esc(l.name) + '" placeholder="What is it?" style="width:170px">') + '</td><td class="n"><input data-q="' + i + '" type="number" min="0" step="1" value="' + esc(l.qty) + '" style="width:64px"></td><td class="n"><input data-p="' + i + '" type="number" min="0" value="' + esc(l.unit_price) + '" style="width:100px"' + (l.service_id && !canPrice ? ' readonly title="Only a manager can change the price"' : '') + '></td><td class="n">' + num((+l.qty || 0) * (+l.unit_price || 0)) + '</td><td><button type="button" class="btn small danger" data-x="' + i + '">x</button></td></tr>'; }).join('') + '</table>' : '<p class="hint">Nothing added yet. Choose a service in the list above.</p>') + '<p><b>Subtotal: ' + money(sub) + '</b></p>';
     $('#lsv', box).onchange = function () { var s = svcs.filter(function (x) { return String(x.id) === this.value; }.bind(this))[0]; if (!s) return; var ex = st.lines.filter(function (l) { return l.service_id === s.id; })[0]; if (ex) ex.qty = (+ex.qty || 0) + 1; else st.lines.push({ service_id: s.id, name: s.name, qty: 1, unit_price: s.price }); setTimeout(draw, 0); };
     $('#lcu', box).onclick = function () { st.lines.push({ service_id: null, name: '', qty: 1, unit_price: '' }); setTimeout(draw, 0); };
     $$('[data-n]', box).forEach(function (e) { e.onchange = function () { st.lines[+e.dataset.n].name = e.value; }; });
@@ -3489,14 +3508,17 @@ var _stuDash = async function (el) {
   if (d.money) k += kpi('Received today', money(d.received_today)) + kpi('Received this month', money(d.received_month)) + kpi('Clients owe you', money(d.owed));
   var small = function (rows, cols, empty) { return table(cols, rows, { click: 1, empty: empty }); };
   var cT = [{ h: 'Time', f: function (r) { return esc(r.start_time) + '-' + esc(r.end_time); } }, { h: 'Client', f: function (r) { return esc(r.client); } }, { h: 'For', k: 'title' }, { h: 'Who', f: function (r) { return esc(r.photographer || '-'); } }, { h: '', f: function (r) { return stuPill(r.status); } }];
-  var bar = '<div class="bar">' + (has('STUDIO_BOOK') ? '<button class="btn primary" id="d_new">+ New booking</button>' : '') + (has('STUDIO_PAY') ? '<button class="btn primary" id="d_qs">Walk-in sale</button>' : '') + '</div>';
+  var bar = '<div class="bar">' + (has('STUDIO_BOOK') ? '<button class="btn primary" id="d_rec">+ Record a client</button><button class="btn" id="d_new">Reservation for a later date</button>' : '') + (has('STUDIO_PAY') ? '<button class="btn primary" id="d_qs">Walk-in sale</button>' : '') + '</div>';
   var ready = small(d.ready, [{ h: 'Ref', k: 'ref' }, { h: 'Client', f: function (r) { return esc(r.client) + '<br><small>' + esc(r.phone) + '</small>'; } }].concat(d.money ? [{ h: 'Owes', n: 1, f: function (r) { return r.balance > 0 ? '<b class="err">' + num(r.balance) + '</b>' : 'paid'; } }] : []).concat([{ h: '', f: function (r) { return stuWa(r.phone, stuMsgReady(r), 'Tell client'); } }]), 'Nothing is waiting for the client.');
   var due = small(d.due, [{ h: 'Ref', k: 'ref' }, { h: 'Client', k: 'client' }, { h: 'Pictures due', f: stuDue }, { h: 'Stage', f: function (r) { return stuPill(r.status); } }, { h: 'Who edits', f: function (r) { return esc(r.editor || r.photographer || '-'); } }], 'No pictures are due in the next ' + d.remind_days + ' days.');
   var tom = small(d.tomorrow, cT.slice(0, 4).concat([{ h: '', f: function (r) { return stuWa(r.phone, stuMsgRemind(r), 'Remind'); } }]), 'No shoot tomorrow.');
-  el.innerHTML = '<h2>Dashboard' + (d.wide ? '' : ' <span class="hint">(your own work)</span>') + '</h2>' + bar + '<div class="grid">' + k + '</div><div class="two"><div class="card"><h3>Today\'s shoots</h3>' + small(d.today, cT, 'No shoot today.') + '</div><div class="card"><h3>Tomorrow</h3>' + tom + '</div></div><div class="two"><div class="card"><h3>Pictures to give soon / late</h3>' + due + '</div><div class="card"><h3>Ready: call the client</h3>' + ready + '</div></div>' + (d.money && d.owing.length ? '<div class="card"><h3>Biggest unpaid balances</h3>' + small(d.owing, [{ h: 'Ref', k: 'ref' }, { h: 'Client', f: function (r) { return esc(r.client) + ' <small>' + esc(r.phone) + '</small>'; } }, { h: 'Stage', f: function (r) { return stuPill(r.status); } }, { h: 'Owes', n: 1, f: function (r) { return '<b class="err">' + num(r.balance) + '</b>'; } }]) + '</div>' : '');
+  var su = d.startup ? '<div class="card" style="border-color:#be185d"><h3>Getting started (' + d.startup.filter(function (x) { return x.done; }).length + ' of ' + d.startup.length + ' done)</h3>' + d.startup.map(function (x) { return '<div style="padding:4px 0">' + (x.done ? '<span style="color:#15803d">&#10003;</span> ' : '<span style="color:#b45309">&#9675;</span> ') + esc(x.label) + (x.done ? '' : ' <button class="btn small" data-su="' + x.page + '|' + x.tab + '">Do it</button>') + '</div>'; }).join('') + '</div>' : '';
+  el.innerHTML = '<h2>Dashboard' + (d.wide ? '' : ' <span class="hint">(your own work)</span>') + '</h2>' + bar + su + '<div class="grid">' + k + '</div><div class="two"><div class="card"><h3>Today\'s shoots</h3>' + small(d.today, cT, 'No shoot today.') + '</div><div class="card"><h3>Tomorrow</h3>' + tom + '</div></div><div class="two"><div class="card"><h3>Pictures to give soon / late</h3>' + due + '</div><div class="card"><h3>Ready: call the client</h3>' + ready + '</div></div>' + (d.money && d.owing.length ? '<div class="card"><h3>Biggest unpaid balances</h3>' + small(d.owing, [{ h: 'Ref', k: 'ref' }, { h: 'Client', f: function (r) { return esc(r.client) + ' <small>' + esc(r.phone) + '</small>'; } }, { h: 'Stage', f: function (r) { return stuPill(r.status); } }, { h: 'Owes', n: 1, f: function (r) { return '<b class="err">' + num(r.balance) + '</b>'; } }]) + '</div>' : '');
   var wire = function (sel, rows) { var t = $$(sel, el); };
-  var cards = $$('.card', el), sets = [d.today, d.tomorrow, d.due, d.ready, d.owing || []];
+  $$('[data-su]', el).forEach(function (b) { b.onclick = function () { var a = b.dataset.su.split('|'); if (a[1]) SUB.sstab = a[1]; PAGE = a[0]; draw(); }; });
+  var cards = $$('.card', el).slice(d.startup ? 1 : 0), sets = [d.today, d.tomorrow, d.due, d.ready, d.owing || []];
   cards.forEach(function (c, i) { var rows = sets[i]; if (rows) wireRows(c, rows, function (r) { stuOpen(r.id, function () { PAGES.dashboard(el); }); }); });
+  if ($('#d_rec', el)) $('#d_rec', el).onclick = function () { PAGE = 'srec'; draw(); };
   if ($('#d_new', el)) $('#d_new', el).onclick = function () { SUB.sedit = 0; PAGE = 'snew'; draw(); };
   if ($('#d_qs', el)) $('#d_qs', el).onclick = function () { stuQuickSale(function () { PAGES.dashboard(el); }); };
 };
@@ -3514,14 +3536,14 @@ PAGES.snew = async function (el) {
   if (ex && !canDisc && (ex.discount > 0 || ex.lines.some(function (l) { var sv = svcs.filter(function (x) { return x.id === l.service_id; })[0]; return sv && Math.abs(sv.price - l.unit_price) > 0.004; }))) { toast('This booking has a discount or a special price, so only a manager can change it.', true); SUB.sedit = 0; PAGE = 'sjobs'; return draw(); }
   if (!ex && SUB.sclient0) { st.client = SUB.sclient0; } SUB.sclient0 = null;
   var when = fields([['sd', 'Date of the shoot', 'date', dflt], ['t1', 'Starts at', 'time', ex ? ex.start_time : '10:00'], ['t2', 'Ends at (empty = use the service length)', 'time', ex ? ex.end_time : ''], ['lt', 'Where', 'select', ex ? ex.location_type : 'STUDIO', [['STUDIO', 'In our studio'], ['ON_SITE', 'At the client\'s place (wedding, event...)']]], ['pl', 'Place (if not in the studio)', 'text', ex ? ex.place : ''], ['ph', 'Photographer', 'select', ex ? ex.photographer_id || '' : '', [['', '- choose later -']].concat(ph)], ['ed', 'Editor (optional)', 'select', ex ? ex.editor_id || '' : '', [['', '- choose later -']].concat(ed)], ['dd', 'Client gets the pictures on (empty = worked out for you)', 'date', ex ? ex.due_date : ''], ['nt', 'Notes (what the client wants)', 'textarea', ex ? ex.notes : '']]);
-  el.innerHTML = '<h2>' + (editId ? 'Change booking ' + esc(ex.ref) : 'New booking') + '</h2><p class="hint">Fill the four boxes from top to bottom, then press Save. Nothing is saved before you press Save.</p>' +
+  el.innerHTML = '<h2>' + (editId ? 'Change booking ' + esc(ex.ref) : 'Reservation for a later date') + '</h2><p class="hint">' + (editId ? '' : 'Use this only when the client will come on another day. If the client is at the desk now, use "Record a client". ') + 'Fill the four boxes from top to bottom, then press Save. Nothing is saved before you press Save.</p>' +
     '<div class="card"><h3>1. Who is the client?</h3><div id="cl"></div></div><div class="card"><h3>2. What did the client buy?</h3><div id="ln"></div>' + (canDisc ? '<div class="f" style="max-width:420px"><label>Discount (optional)</label><div><input id="dsc" type="number" min="0" value="' + (ex && ex.discount ? ex.discount : '') + '"></div></div>' : '') + '<p style="font-size:17px">Total to pay: <b id="tot">0</b></p></div>' +
     '<div class="card"><h3>3. When and where?</h3>' + when + '</div>' + (!editId && canPay ? '<div class="card"><h3>4. Deposit (money paid now)</h3><div class="f" style="max-width:520px"><label>Amount paid now</label><div><input id="dep" type="number" min="0" placeholder="0"> <button type="button" class="btn small" id="dpc">' + cfg.deposit_pct + '% of the total</button></div><label>Paid by</label><div><select id="dpm">' + STU_METHODS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div></div></div>' : '') +
     '<p><button class="btn primary" id="sv" style="font-size:16px;padding:10px 26px">' + (editId ? 'Save changes' : 'Save booking') + '</button> <button class="btn" id="cn">Cancel</button></p>';
   var total = function () { var d = canDisc ? +($('#dsc', el).value || 0) : 0; return Math.max(0, (st.sub || 0) - d); };
   var showTot = function () { $('#tot', el).textContent = money(total()); };
   stuLines($('#ln', el), st, svcs, canDisc, showTot); if (canDisc) $('#dsc', el).oninput = showTot;
-  if ($('#dpc', el)) $('#dpc', el).onclick = function () { $('#dep', el).value = Math.round(total() * cfg.deposit_pct / 100); };
+  if ($('#dpc', el)) $('#dpc', el).onclick = function () { var pc = cfg.deposit_pct; st.lines.forEach(function (l) { var sv = svcs.filter(function (x) { return x.id === l.service_id; })[0]; if (sv && sv.kind === 'PACKAGE' && sv.deposit_pct !== '') pc = Math.max(pc === cfg.deposit_pct ? 0 : pc, sv.deposit_pct); }); $('#dep', el).value = Math.round(total() * pc / 100); };
   var drawCl = function () {
     var c = $('#cl', el);
     if (st.client) { c.innerHTML = '<p><b>' + esc(st.client.name) + '</b> ' + esc(st.client.phone || '') + ' <button type="button" class="btn small" id="cc">Change client</button></p>'; $('#cc', c).onclick = function () { st.client = null; drawCl(); }; return; }
@@ -3531,7 +3553,7 @@ PAGES.snew = async function (el) {
     var tmr; $('#cq', c).oninput = function () { clearTimeout(tmr); tmr = setTimeout(go, 250); }; $('#cnw', c).onclick = function () { st.newc = true; drawCl(); };
   };
   drawCl();
-  $('#cn', el).onclick = function () { SUB.sedit = 0; PAGE = ex ? 'sjobs' : 'dashboard'; draw(); };
+  $('#cn', el).onclick = function () { SUB.sedit = 0; PAGE = ex ? 'sjobs' : 'srec'; draw(); };
   $('#sv', el).onclick = async function () {
     var b = this; b.disabled = true;
     try {
@@ -3552,10 +3574,10 @@ PAGES.snew = async function (el) {
 
 // ---------- bookings list ----------
 PAGES.sjobs = async function (el) {
-  var tabs = [['open', 'Open'], ['upcoming', 'Coming shoots'], ['ready', 'Ready for client'], ['late', 'Late'], ['owing', 'Unpaid'], ['done', 'Delivered'], ['cancel', 'Cancelled'], ['all', 'All']], tab = pickTab('sjtab', tabs), money = has('STUDIO_PAY', 'STUDIO_REPORTS', 'STUDIO_BOOK', 'STUDIO_SETUP'), f = SUB.sjf = SUB.sjf || { q: '', photographer_id: '', from: '', to: '' };
+  var tabs = [['today', 'Today'], ['open', 'Open'], ['upcoming', 'Coming shoots'], ['ready', 'Ready for client'], ['late', 'Late'], ['owing', 'Unpaid'], ['done', 'Delivered'], ['cancel', 'Cancelled'], ['all', 'All']], tab = pickTab('sjtab', tabs), money = has('STUDIO_PAY', 'STUDIO_REPORTS', 'STUDIO_BOOK', 'STUDIO_SETUP'), f = SUB.sjf = SUB.sjf || { q: '', photographer_id: '', from: '', to: '' }; f.q = '';
   var team = await rawCall('studioTeam', []); var ph = team.ok ? team.data.filter(function (x) { return x.role !== 'EDITOR'; }) : [];
-  var preset = function () { var o = {}; if (tab === 'open') { o.status = 'OPEN'; o.sort = 'due'; } if (tab === 'upcoming') { o.status = 'BOOKED'; o.from = TODAY; o.sort = 'asc'; } if (tab === 'ready') o.status = 'READY'; if (tab === 'late') o.due = 'LATE'; if (tab === 'owing') o.unpaid = true; if (tab === 'done') o.status = 'DELIVERED'; if (tab === 'cancel') { o.status = 'CANCELLED'; } return o; };
-  el.innerHTML = '<h2>Bookings</h2><div class="bar">' + (has('STUDIO_BOOK') ? '<button class="btn primary" id="nb">+ New booking</button>' : '') + (has('STUDIO_PAY') ? '<button class="btn" id="qs">Walk-in sale</button>' : '') + '</div>' + tabBar(tabs, tab) + '<div class="bar"><input id="q" type="search" placeholder="Search name, phone, ref..." value="' + esc(f.q) + '"><select id="pf"><option value="">All photographers</option>' + ph.map(function (p) { return '<option value="' + p.id + '"' + (String(f.photographer_id) === String(p.id) ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select><label>From <input type="date" id="df" value="' + esc(f.from) + '"></label><label>To <input type="date" id="dt" value="' + esc(f.to) + '"></label><button class="btn" id="go">Show</button><button class="btn small" id="csvb">Download CSV</button></div><div id="bl"></div>';
+  var preset = function () { var o = {}; if (tab === 'today') { o.from = TODAY; o.to = TODAY; } if (tab === 'open') { o.status = 'OPEN'; o.sort = 'due'; } if (tab === 'upcoming') { o.status = 'BOOKED'; o.from = TODAY; o.sort = 'asc'; } if (tab === 'ready') o.status = 'READY'; if (tab === 'late') o.due = 'LATE'; if (tab === 'owing') o.unpaid = true; if (tab === 'done') o.status = 'DELIVERED'; if (tab === 'cancel') { o.status = 'CANCELLED'; } return o; };
+  el.innerHTML = '<h2>Clients list</h2><div class="bar">' + (has('STUDIO_BOOK') ? '<button class="btn primary" id="nb">+ Record a client</button>' : '') + (has('STUDIO_PAY') ? '<button class="btn" id="qs">Walk-in sale</button>' : '') + '</div>' + tabBar(tabs, tab) + '<div class="bar"><input id="q" type="search" placeholder="Search name, phone, ref..." value="' + esc(f.q) + '"><select id="pf"><option value="">All photographers</option>' + ph.map(function (p) { return '<option value="' + p.id + '"' + (String(f.photographer_id) === String(p.id) ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select><label>From <input type="date" id="df" value="' + esc(f.from) + '"></label><label>To <input type="date" id="dt" value="' + esc(f.to) + '"></label><button class="btn" id="go">Show</button><button class="btn small" id="csvb">Download CSV</button></div><div id="bl"></div>';
   var rows = [];
   var load = async function () {
     f.q = $('#q', el).value; f.photographer_id = $('#pf', el).value; f.from = $('#df', el).value; f.to = $('#dt', el).value;
@@ -3567,7 +3589,7 @@ PAGES.sjobs = async function (el) {
   var money_ = function (n) { return num(n) + ' ' + SET.currency; };
   $('.tabs', el).onclick = function (e) { var b = e.target.closest('button'); if (b) { SUB.sjtab = b.dataset.t; PAGES.sjobs(el); } };
   $('#go', el).onclick = load; $('#q', el).onkeydown = function (e) { if (e.key === 'Enter') load(); }; $('#pf', el).onchange = load;
-  if ($('#nb', el)) $('#nb', el).onclick = function () { SUB.sedit = 0; PAGE = 'snew'; draw(); }; if ($('#qs', el)) $('#qs', el).onclick = function () { stuQuickSale(load); };
+  if ($('#nb', el)) $('#nb', el).onclick = function () { PAGE = 'srec'; draw(); }; if ($('#qs', el)) $('#qs', el).onclick = function () { stuQuickSale(load); };
   $('#csvb', el).onclick = function () { csv('bookings', [{ h: 'Ref', k: 'ref' }, { h: 'Shoot date', k: 'shoot_date' }, { h: 'Start', k: 'start_time' }, { h: 'Client', k: 'client' }, { h: 'Phone', k: 'phone' }, { h: 'For', k: 'title' }, { h: 'Photographer', k: 'photographer' }, { h: 'Stage', k: 'status' }, { h: 'Pictures due', k: 'due_date' }, { h: 'Delivered on', k: 'delivered_on' }].concat(rows.length && rows[0].total !== undefined ? [{ h: 'Total', k: 'total' }, { h: 'Paid', k: 'paid' }, { h: 'Balance', k: 'balance' }] : []), rows); };
   await load();
 };
@@ -3613,14 +3635,19 @@ PAGES.sclients = async function (el) {
 
 // ---------- setup ----------
 PAGES.ssetup = async function (el) {
-  var tabs = [['price', 'Price list'], ['team', 'Team'], ['gear', 'Equipment'], ['rules', 'Studio rules']], tab = pickTab('sstab', tabs); el.innerHTML = '<h2>Setup</h2>' + tabBar(tabs, tab) + '<div id="sb"></div>'; var b = $('#sb', el);
+  var tabs = [['price', 'Price list'], ['pack', 'Packages'], ['team', 'Team'], ['gear', 'Equipment'], ['rules', 'Studio rules']], tab = pickTab('sstab', tabs); el.innerHTML = '<h2>Setup</h2>' + tabBar(tabs, tab) + '<div id="sb"></div>'; var b = $('#sb', el);
   $('.tabs', el).onclick = function (e) { var x = e.target.closest('button'); if (x) { SUB.sstab = x.dataset.t; PAGES.ssetup(el); } };
   var reload = function () { PAGES.ssetup(el); };
   if (tab === 'price') {
-    var rows = await call('studioServices', true);
+    var rows = (await call('studioServices', true)).filter(function (x) { return x.kind !== 'PACKAGE'; });
     b.innerHTML = '<p class="hint">These are the services you sell. When you book a client you just pick from this list, and the price, the delivery days and the length of the shoot are filled in for you.</p><div class="bar"><button class="btn primary" id="ns">+ Add service</button>' + (rows.length ? '' : '<button class="btn" id="sd">Add example services (then change the prices)</button>') + '</div><div class="card">' + table([{ h: 'Service', f: function (s) { return esc(s.name) + (s.active ? '' : ' <span class="hint">(hidden)</span>'); } }, { h: 'Type', k: 'category' }, { h: 'Price', n: 1, f: function (s) { return num(s.price); } }, { h: 'Days to deliver', n: 1, k: 'turnaround_days' }, { h: 'Edited photos', n: 1, k: 'edited_photos' }, { h: 'Minutes', n: 1, k: 'duration_min' }], rows, { click: 1, empty: 'No service yet. Press "Add example services" to start quickly.' }) + '</div>';
     var form = function (s) { s = s || {}; ask(s.id ? 'Edit service' : 'New service', [['n', 'Service name', 'text', s.name], ['c', 'Type (Portrait, Wedding...)', 'text', s.category], ['p', 'Price', 'number', s.price], ['t', 'Days to give the pictures (0 = same day)', 'number', s.turnaround_days === undefined ? 3 : s.turnaround_days], ['e', 'Edited photos included', 'number', s.edited_photos || ''], ['m', 'Length of the shoot in minutes', 'number', s.duration_min || ''], ['d', 'Description', 'text', s.description], ['a', 'Show in the list', 'check', s.id ? s.active : 1]], function (g) { return call('studioSaveService', { id: s.id, name: g('n'), category: g('c'), price: g('p'), turnaround_days: g('t'), edited_photos: g('e'), duration_min: g('m'), description: g('d'), active: g('a') ? 1 : 0 }).then(function () { toast('Saved.'); reload(); }); }); };
     $('#ns', b).onclick = function () { form(); }; if ($('#sd', b)) $('#sd', b).onclick = function () { act(call('studioSeedServices').then(function () { toast('Example services added. Please check the prices.'); reload(); })); }; wireRows(b, rows, form);
+  } else if (tab === 'pack') {
+    var pk = (await call('studioServices', true)).filter(function (x) { return x.kind === 'PACKAGE'; });
+    b.innerHTML = '<p class="hint">A package is several things sold together at ONE price (for example "Wedding Gold": full-day coverage + album + online gallery). At the desk the client chooses the package and the price, the delivery days and the length of the shoot come by themselves. Only people with the right to set prices can change a package price.</p><div class="bar"><button class="btn primary" id="np">+ Add package</button>' + (pk.length ? '' : '<button class="btn" id="sp">Add 4 example packages (then change them)</button>') + '</div><div class="card">' + table([{ h: 'Package', f: function (s) { return '<b>' + esc(s.name) + '</b>' + (s.active ? '' : ' <span class="hint">(hidden)</span>') + '<small style="display:block;max-width:380px;white-space:normal">' + s.includes.split('\n').map(esc).join(' &middot; ') + '</small>'; } }, { h: 'Price', n: 1, f: function (s) { return num(s.price); } }, { h: 'Days to deliver', n: 1, k: 'turnaround_days' }, { h: 'Edited photos', n: 1, k: 'edited_photos' }, { h: 'Deposit %', n: 1, f: function (s) { return s.deposit_pct === '' ? '-' : s.deposit_pct; } }], pk, { click: 1, empty: 'No package yet. Press "+ Add package".' }) + '</div>';
+    var formP = function (s) { s = s || {}; ask(s.id ? 'Edit package' : 'New package', [['n', 'Package name', 'text', s.name], ['p', 'Price (one price for everything)', 'number', s.price], ['i', 'What is included (one item on each line)', 'textarea', s.includes], ['t', 'Days to give the pictures (0 = same day)', 'number', s.turnaround_days === undefined ? 5 : s.turnaround_days], ['e', 'Edited photos included', 'number', s.edited_photos || ''], ['m', 'Length of the shoot in minutes', 'number', s.duration_min || ''], ['dp', 'Deposit % to ask (empty = usual deposit)', 'number', s.deposit_pct], ['d', 'Short description (optional)', 'text', s.description], ['a', 'Show in the list', 'check', s.id ? s.active : 1]], function (g) { return call('studioSaveService', { id: s.id, kind: 'PACKAGE', name: g('n'), price: g('p'), includes: g('i'), turnaround_days: g('t'), edited_photos: g('e'), duration_min: g('m'), deposit_pct: g('dp'), description: g('d'), active: g('a') ? 1 : 0 }).then(function () { toast('Saved.'); reload(); }); }); };
+    $('#np', b).onclick = function () { formP(); }; if ($('#sp', b)) $('#sp', b).onclick = function () { act(call('studioSeedPackages').then(function () { toast('Example packages added. Please change them to yours.'); reload(); })); }; wireRows(b, pk, formP);
   } else if (tab === 'team') {
     var team = await call('studioTeam', true), us = await rawCall('users', []), ul = us.ok ? us.data.filter(function (u) { return u.active; }) : null;
     b.innerHTML = '<p class="hint">Add every photographer, videographer, editor and assistant. If someone should log in and see only their own shoots, link them to their login (create the login first in Admin &rarr; Users, with the role PHOTOGRAPHER or EDITOR). The commission is used in the Reports.</p><div class="bar"><button class="btn primary" id="nt">+ Add team member</button></div><div class="card">' + table([{ h: 'Name', f: function (t) { return esc(t.name) + (t.active ? '' : ' <span class="hint">(left)</span>'); } }, { h: 'Role', k: 'role' }, { h: 'Phone', k: 'phone' }, { h: 'Commission %', n: 1, k: 'commission_pct' }, { h: 'Login', f: function (t) { return esc(t.user || '-'); } }], team, { click: 1, empty: 'Nobody yet.' }) + '</div>';
@@ -3633,8 +3660,8 @@ PAGES.ssetup = async function (el) {
     $('#ng', b).onclick = function () { form3(); }; wireRows(b, gear, form3);
   } else {
     var s = await call('studioSettings');
-    b.innerHTML = '<div class="card"><div class="f" style="max-width:560px"><label>Pictures only after full payment</label><div><input type="checkbox" id="rp"' + (s.require_paid ? ' checked' : '') + '> <small>The system refuses to mark a booking "Delivered" while the client still owes money (a manager can allow it with a written reason).</small></div><label>Usual days to give pictures</label><div><input id="tn" type="number" min="0" value="' + s.default_turnaround + '"> <small>Used when a booking has no service from the price list.</small></div><label>Usual deposit %</label><div><input id="dp" type="number" min="0" max="100" value="' + s.deposit_pct + '"></div><label>Warn me this many days before pictures are due</label><div><input id="rd" type="number" min="0" value="' + s.remind_days + '"></div></div><p><button class="btn primary" id="sv">Save</button></p></div>';
-    $('#sv', b).onclick = function () { act(call('studioSaveSettings', { require_paid: $('#rp', b).checked, default_turnaround: $('#tn', b).value, deposit_pct: $('#dp', b).value, remind_days: $('#rd', b).value }).then(function () { toast('Saved.'); })); };
+    b.innerHTML = '<div class="card"><div class="f" style="max-width:560px"><label>Pictures only after full payment</label><div><input type="checkbox" id="rp"' + (s.require_paid ? ' checked' : '') + '> <small>The system refuses to mark a booking "Delivered" while the client still owes money (a manager can allow it with a written reason).</small></div><label>Usual days to give pictures</label><div><input id="tn" type="number" min="0" value="' + s.default_turnaround + '"> <small>Used when a booking has no service from the price list.</small></div><label>Usual deposit %</label><div><input id="dp" type="number" min="0" max="100" value="' + s.deposit_pct + '"></div><label>Warn me this many days before pictures are due</label><div><input id="rd" type="number" min="0" value="' + s.remind_days + '"></div><label>Terms printed on every booking paper</label><div><textarea id="tm" rows="4" placeholder="Example: The deposit is not refundable. Pictures are kept for 6 months.">' + esc(s.terms) + '</textarea></div></div><p><button class="btn primary" id="sv">Save</button></p></div>';
+    $('#sv', b).onclick = function () { act(call('studioSaveSettings', { require_paid: $('#rp', b).checked, default_turnaround: $('#tn', b).value, deposit_pct: $('#dp', b).value, remind_days: $('#rd', b).value, terms: $('#tm', b).value }).then(function () { toast('Saved.'); })); };
   }
 };
 
@@ -3674,6 +3701,60 @@ PAGES.sreports = async function (el) {
   $('#p1', el).onclick = function () { setRange(TODAY, TODAY); }; $('#p2', el).onclick = function () { setRange(TODAY.slice(0, 8) + '01', TODAY); }; $('#p3', el).onclick = function () { setRange(addDays(TODAY, -29), TODAY); };
   $('#go', el).onclick = load; $('#pr', el).onclick = function () { stuPrint(docHead() + '<h3>Studio report - ' + esc(f.from) + ' to ' + esc(f.to) + '</h3>' + $('#rp', el).innerHTML.replace(/<button[^>]*>.*?<\/button>/g, '').replace(/<a [^>]*>.*?<\/a>/g, '') + docFoot()); };
   await load();
+};
+
+// ---------- the simple desk screen: a client comes in, record everything on one page ----------
+PAGES.srec = async function (el) {
+  var svcs = await call('studioServices'), team = await rawCall('studioTeam', []), ph = team.ok ? team.data.filter(function (x) { return x.role !== 'EDITOR'; }) : [], canPay = has('STUDIO_PAY'), canDisc = has('STUDIO_DISCOUNT'), st = { lines: [], client: null, newc: false };
+  el.innerHTML = '<h2>Record a client</h2><p class="hint">A client is here: fill the boxes from top to bottom and press Save. That is all.</p>' +
+    '<div class="card"><h3>1. The client</h3><div id="cl"></div></div>' +
+    '<div class="card"><h3>2. What service? (prices come from the Prices page)</h3><div id="ln"></div></div>' +
+    '<div class="card"><h3>3. Pictures and money</h3><div class="f" style="max-width:560px"><label>How many pictures were taken?</label><div><input id="pc" type="number" min="0" placeholder="0" style="width:120px"></div>' +
+    '<label>Total to pay</label><div style="font-size:20px"><b id="tot">0</b></div>' + (canDisc ? '<label>Discount (optional)</label><div><input id="dsc" type="number" min="0" style="width:120px"></div>' : '') +
+    (canPay ? '<label>Cash paid now</label><div><input id="pd" type="number" min="0" placeholder="0" style="width:140px"> <button type="button" class="btn small" id="pf">Paid in full</button></div><label>Paid by</label><div><select id="pm">' + STU_METHODS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div><label>Balance left to pay</label><div style="font-size:18px"><b id="bal">0</b></div>' : '') +
+    '</div></div><div class="card"><h3>4. Optional</h3><div class="f" style="max-width:560px"><label>Photographer</label><div><select id="ph"><option value="">- not chosen -</option>' + ph.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select></div><label>Client gets the pictures on</label><div><input id="dd" type="date" min="' + TODAY + '"> <small>empty = worked out from the service</small></div><label>Note</label><div><input id="nt" placeholder="anything to remember"></div></div></div>' +
+    '<p><button class="btn primary" id="sv" style="font-size:17px;padding:12px 34px">Save</button></p>';
+  var total = function () { return Math.max(0, (st.sub || 0) - (canDisc ? +($('#dsc', el).value || 0) : 0)); };
+  var show = function () { $('#tot', el).textContent = money(total()); if (canPay) $('#bal', el).textContent = money(Math.max(0, total() - (+$('#pd', el).value || 0))); };
+  stuLines($('#ln', el), st, svcs, canDisc, show); if (canDisc) $('#dsc', el).oninput = show; if (canPay) { $('#pd', el).oninput = show; $('#pf', el).onclick = function () { $('#pd', el).value = total(); show(); }; }
+  var drawCl = function () {
+    var c = $('#cl', el);
+    if (st.client) { c.innerHTML = '<p><b>' + esc(st.client.name) + '</b> ' + esc(st.client.phone || '') + ' <button type="button" class="btn small" id="cc">Change client</button></p>' + (st.client.owes > 0 ? '<p class="err"><b>This client still owes ' + money(st.client.owes) + ' from an earlier visit.</b> Ask for it now (open the client in "Clients list").</p>' : ''); $('#cc', c).onclick = function () { st.client = null; drawCl(); }; return; }
+    if (st.newc) { c.innerHTML = fields([['cn', 'Client name', 'text', ''], ['cp', 'Phone', 'tel', ''], ['ce', 'Email (optional)', 'email', '']]) + '<p><button type="button" class="btn small" id="cb">Search existing clients instead</button></p>'; $('#cb', c).onclick = function () { st.newc = false; drawCl(); }; return; }
+    c.innerHTML = '<div class="bar"><input id="cq" type="search" placeholder="Returning client? Type the name or phone..." style="min-width:260px" autocomplete="off"><button type="button" class="btn small primary" id="cnw">+ New client</button></div><div id="cr"></div>';
+    var go = async function () { var q = $('#cq', c).value; if (!q) { $('#cr', c).innerHTML = '<p class="hint">New client? Press "+ New client".</p>'; return; } var rows = await call('studioClients', q); $('#cr', c).innerHTML = rows.length ? rows.slice(0, 8).map(function (x) { return '<button type="button" class="btn small" style="margin:2px" data-c="' + x.id + '">' + esc(x.name) + ' - ' + esc(x.phone) + (x.owes > 0 ? ' <b class="err">(owes ' + num(x.owes) + ')</b>' : '') + '</button>'; }).join('') : '<p class="hint">Not found. Press "+ New client".</p>'; $$('[data-c]', c).forEach(function (b) { b.onclick = function () { var x = rows.filter(function (y) { return y.id === +b.dataset.c; })[0]; st.client = { id: x.id, name: x.name, phone: x.phone, owes: x.owes || 0 }; drawCl(); }; }); };
+    var tmr; $('#cq', c).oninput = function () { clearTimeout(tmr); tmr = setTimeout(go, 250); }; $('#cnw', c).onclick = function () { st.newc = true; drawCl(); }; go();
+  };
+  drawCl();
+  $('#sv', el).onclick = async function () {
+    var b = this; b.disabled = true;
+    try {
+      var g = function (k) { return val(el, k); }, a = { lines: stuLinePayload(st), discount: canDisc ? $('#dsc', el).value : undefined, photos_count: $('#pc', el).value, photographer_id: $('#ph', el).value, due_date: $('#dd', el).value, notes: $('#nt', el).value };
+      if (st.client) a.client_id = st.client.id; else if (st.newc) a.new_client = { name: g('cn'), phone: g('cp'), email: g('ce') }; else { toast('Choose the client first (or press "+ New client").', true); return; }
+      if (canPay) { a.paid = $('#pd', el).value; a.method = $('#pm', el).value; }
+      var r = await rawCall('studioRecord', [a]); if (!r.ok) { toast(r.error, true); return; }
+      toast('Saved: ' + r.data.ref); var v = await call('studioJob', r.data.id); PAGES.srec(el);
+      if (v.payments && v.payments.length) stuShowReceipt(v.payments[v.payments.length - 1].id); else stuOpen(v.id, function () { });
+    } finally { b.disabled = false; }
+  };
+};
+// ---------- the price list, easy to read for everyone ----------
+PAGES.sprices = async function (el) {
+  if (has('STUDIO_SETUP')) { SUB.sstab = 'price'; return PAGES.ssetup(el); }
+  var rows = await call('studioServices'); el.innerHTML = '<h2>Prices</h2><div class="card">' + table([{ h: 'Service / package', f: function (s) { return '<b>' + esc(s.name) + '</b>' + (s.includes ? '<br><small>' + s.includes.split('\n').map(esc).join(' &middot; ') + '</small>' : ''); } }, { h: 'Price (' + SET.currency + ')', n: 1, f: function (s) { return num(s.price); } }, { h: 'Days to give pictures', n: 1, k: 'turnaround_days' }, { h: 'Edited photos', n: 1, k: 'edited_photos' }], rows, { empty: 'No price yet. Ask the manager to add the services.' }) + '</div>';
+};
+
+// ---------- daily cash: close the day ----------
+PAGES.sclose = async function (el) {
+  var day = SUB.scd2 || TODAY; el.innerHTML = '<h2>Daily cash</h2><div class="bar"><label>Day <input type="date" id="dd" value="' + day + '" max="' + TODAY + '"></label><button class="btn primary" id="go">Show</button><button class="btn" id="pr">Print</button></div><div id="dc"></div>';
+  var load = async function () {
+    SUB.scd2 = $('#dd', el).value || TODAY; var d = await call('studioDayClose', { date: SUB.scd2 }), m = d.by_method, mm = function (n) { return num(n) + ' ' + SET.currency; };
+    var k = kpi('Money received', mm(d.received)) + kpi('Cash', mm(m.CASH)) + kpi('Mobile money', mm(m.MOMO)) + (m.CARD ? kpi('Card', mm(m.CARD)) : '') + (m.BANK ? kpi('Bank', mm(m.BANK)) : '') + kpi('Clients recorded', d.clients) + kpi('Pictures taken', num(d.pictures));
+    if (d.all) k += kpi('Expenses', mm(d.expenses)) + kpi('Left after expenses', mm(d.net));
+    $('#dc', el).innerHTML = (d.all ? '' : '<p class="hint">Showing only the money you received yourself.</p>') + '<div class="grid">' + k + '</div><div class="card" id="dcp"><h3>Payments on ' + esc(d.date) + '</h3>' + table([{ h: 'Time', k: 'at' }, { h: 'Receipt', k: 'receipt_no' }, { h: 'Client', k: 'client' }, { h: 'For', k: 'ref' }, { h: 'Type', f: function (p) { return esc(p.kind === 'REFUND' ? 'Refund' : p.kind === 'DEPOSIT' ? 'Deposit' : 'Payment'); } }, { h: 'How', f: function (p) { return esc(stuMethod(p.method)); } }, { h: 'Amount', n: 1, f: function (p) { return num(p.amount); } }, { h: 'By', k: 'by' }], d.rows, { empty: 'No money received on this day.' }) + '</div>' + (d.all && d.expense_rows.length ? '<div class="card"><h3>Expenses</h3>' + table([{ h: 'What for', k: 'category' }, { h: 'Amount', n: 1, f: function (e) { return num(e.amount); } }, { h: 'Note', k: 'note' }], d.expense_rows) + '</div>' : '');
+    $('#pr', el).onclick = function () { stuPrint(docHead() + '<h3>Daily cash - ' + esc(d.date) + '</h3>' + $('#dc', el).innerHTML + '<p>Counted by: ______________ &nbsp; Signature: ______________</p>' + docFoot()); };
+  };
+  $('#go', el).onclick = load; await load();
 };
 
 restore();
