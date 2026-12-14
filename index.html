@@ -10,7 +10,8 @@
 <script src="config.js"></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--text:#14213d;--mute:#5b6b82;--line:#dfe5ee;--navy:#0b2545;--navy2:#1b4f8a;--acc:#0f766e;--acc2:#0b5c56;--bad:#b91c1c;--warn:#b45309;--ok:#15803d;--blue:#1d4ed8}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1624;--card:#16213a;--text:#e8eefb;--mute:#9db0cc;--line:#26365a;--navy:#0a1730;--navy2:#16325e;--acc:#2dd4bf;--acc2:#5eead4;--bad:#f87171;--warn:#fbbf24;--ok:#4ade80;--blue:#7aa2f7}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1624;--card:#16213a;--text:#e8eefb;--mute:#9db0cc;--line:#26365a;--navy:#0a1730;--navy2:#16325e;--acc:#2dd4bf;--acc2:#5eead4;--bad:#f87171;--warn:#fbbf24;--ok:#4ade80;--blue:#7aa2f7}}
+:root[data-theme=dark]{--bg:#0e1624;--card:#16213a;--text:#e8eefb;--mute:#9db0cc;--line:#26365a;--navy:#0a1730;--navy2:#16325e;--acc:#2dd4bf;--acc2:#5eead4;--bad:#f87171;--warn:#fbbf24;--ok:#4ade80;--blue:#7aa2f7}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -297,6 +298,12 @@ function applyBrand(type, name) {
     head('meta[name="theme-color"]', meta('theme-color')).content = x[1];
   } catch (e) { }
 }
+/** Light / dark / follow the device. Kept per browser. */
+function themeGet() { try { var t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch (e) { return 'auto'; } }
+function themeApply() { var t = themeGet(), r = document.documentElement; if (t === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t); }
+function themeNext() { var n = { auto: 'dark', dark: 'light', light: 'auto' }[themeGet()]; try { localStorage.setItem('theme', n); } catch (e) { } themeApply(); return n; }
+function themeLabel() { return { auto: 'Theme: automatic', dark: 'Theme: dark', light: 'Theme: light' }[themeGet()]; }
+themeApply();
 function draw() {
   var app = $('#app');
   if (BOOT.needsSetup) return drawSetup(app);
@@ -304,9 +311,10 @@ function draw() {
   if (SET && SET.business_type) applyBiz(SET.business_type, SET.hotel_name);
   var pages = navPages();
   if (!PAGE || !(pages.some(function (p) { return p[0] === PAGE; }) || (PAGE === 'messages' && has('MESSAGES')))) PAGE = pages.length ? pages[0][0] : 'dashboard';
-  app.innerHTML = '<div class="shell"><header><div><h1>' + (SET.logo ? '<img class="hlogo" src="' + esc(SET.logo) + '" alt="">' : '') + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + ' - <b>' + esc((BIZ_LOOK[SET.business_type] || ['Hotel'])[0]) + '</b></small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + bellButton() + ' <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
+  app.innerHTML = '<div class="shell"><header><div><h1>' + (SET.logo ? '<img class="hlogo" src="' + esc(SET.logo) + '" alt="">' : '') + esc(SET.hotel_name) + '</h1><small>' + esc(TODAY) + ' - <b>' + esc((BIZ_LOOK[SET.business_type] || ['Hotel'])[0]) + '</b></small></div><div><span>' + esc(ME.name) + ' (' + esc(ME.role.toLowerCase()) + ')</span> ' + (has('MESSAGES') ? '<button class="btn small" id="chatBtn" title="Messages between departments">&#128172; Messages <span id="chatDot"></span></button>' : '') + bellButton() + ' <button class="btn small" id="theme" title="' + themeLabel() + ' (click to change)" aria-label="Change light or dark theme">Theme</button> <button class="btn small" id="pw">Password</button> <button class="btn small" id="out">Sign out</button></div></header><div class="main"><nav id="nav"></nav><div class="page" id="page"></div></div></div>';
   $('#nav').innerHTML = pages.map(function (p) { return '<button data-p="' + p[0] + '" class="' + (p[0] === PAGE ? 'on' : '') + '">' + p[1] + '</button>'; }).join('');
   $('#nav').onclick = function (e) { var b = e.target.closest('button'); if (b) { PAGE = b.dataset.p; draw(); } };
+  $('#theme').onclick = function () { themeNext(); this.title = themeLabel() + ' (click to change)'; toast(themeLabel() + '.'); };
   $('#out').onclick = function () { signOut(); };
   $('#pw').onclick = changePassword;
   $('#bell').onclick = bellOpen; bellClose(); bellShow(BELL_N || 0); bellPoll('wait');
@@ -2132,12 +2140,15 @@ PAGES.admin = async function (el) {
   var tabs = [
     ['users', 'Users', 'USERS'],
     ['access', 'Access Control', 'ACCESS'],
+    ['roles', 'Roles', 'ACCESS', 1],
     ['departments', 'Departments', 'ACCESS'],
     ['menu', 'Menu', 'MENU'],
     ['audit', 'Audit log', 'AUDIT'],
+    ['logins', 'Sign-ins', 'AUDIT', 1],
+    ['approvals', 'Approvals', 'APPROVE', 1],
     ['notify', 'Notifications', 'NOTIFY'],
     ['settings', 'Settings & backup', 'SETTINGS']
-  ].filter(function (t) { return has(t[2]); });
+  ].filter(function (t) { return has(t[2]) && (!t[3] || SET.business_type === 'hotel'); });
   if (!tabs.length) { el.innerHTML = '<p class="hint">You do not have admin access.</p>'; return; }
   var tab = SUB.ad = SUB.ad && tabs.some(function (t) { return t[0] === SUB.ad; }) ? SUB.ad : tabs[0][0];
   el.innerHTML = '<h2>Admin</h2><div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
@@ -2145,6 +2156,9 @@ PAGES.admin = async function (el) {
   var body = $('#body', el);
   if (tab === 'users') return adminUsers(el, body);
   if (tab === 'access') return adminAccess(el, body);
+  if (tab === 'roles') return adminRoles(el, body);
+  if (tab === 'logins') return adminLogins(el, body);
+  if (tab === 'approvals') return adminApprovals(el, body);
   if (tab === 'departments') return adminDepartments(el, body);
   if (tab === 'menu') return adminMenu(el, body);
   if (tab === 'audit') return adminAudit(el, body);
@@ -2227,6 +2241,51 @@ async function openAccessEditor(userId, meta, el) {
       return call('resetUserAccess', userId).then(function () { md.close(); toast('Reset to role default.'); PAGES.admin(el); });
     });
   };
+}
+
+
+// ---- Roles (your own roles with exactly the rights you tick) ----
+async function refreshRoleList() { try { var r = await server('whoAmI', [TOKEN]); if (r.ok && r.data) SET.roles = r.data.settings.roles; } catch (e) { } }
+async function adminRoles(el, body) {
+  var both = await Promise.all([call('roles'), call('areas')]), d = both[0], meta = both[1];
+  body.innerHTML = '<div class="bar"><button class="btn primary" id="rnew">New role</button>' + (d.standard_missing.length ? ' <button class="btn" id="rseed">Add the standard resto-bar roles (' + d.standard_missing.length + ')</button>' : '') + '</div>' +
+    '<div class="card"><h3>Your roles</h3>' + (d.custom.length ? table([{ h: 'Name', k: 'name' }, { h: 'Code', k: 'code' }, { h: 'Rights', n: 1, f: function (r) { return r.areas.length; } }, { h: 'People', n: 1, k: 'users' }, { h: '', f: function (r) { return '<button class="btn small" data-re="' + r.id + '">Edit</button> <button class="btn small danger" data-rd="' + r.id + '">Delete</button>'; } }], d.custom) : '<p class="hint">You have no roles of your own yet. Use New role, or add the standard resto-bar roles (cashier, accountant, chef, procurement officer, store manager).</p>') + '</div>' +
+    '<div class="card"><h3>Built-in roles</h3>' + table([{ h: 'Code', k: 'code' }, { h: 'Rights', n: 1, k: 'rights' }, { h: 'People', n: 1, k: 'users' }], d.builtin) + '<p class="hint">Built-in roles cannot be changed. To give one person different rights, use Access Control. A role is given to a person in Users.</p></div>';
+  var editor = function (r) {
+    var groupsHtml = '';
+    meta.order.forEach(function (group) {
+      if (!meta.groups[group] || !meta.groups[group].length) return;
+      groupsHtml += '<div class="acc-group"><h4>' + esc(group) + '</h4>' + meta.groups[group].map(function (a) { return '<label><input type="checkbox" data-area="' + a.key + '"' + (r.areas && r.areas.indexOf(a.key) >= 0 ? ' checked' : '') + '> ' + esc(a.label) + '</label>'; }).join('') + '</div>';
+    });
+    modal(r.id ? 'Change role ' + r.code : 'New role',
+      '<div class="bar"><label>Name <input id="rn" value="' + esc(r.name || '') + '" maxlength="40" placeholder="for example Cashier"></label>' + (r.id ? '' : '<label>Code <input id="rc" maxlength="20" placeholder="CASHIER2"></label>') + '</div><p class="hint">Tick what this role may open and do.</p>' + groupsHtml,
+      [['Cancel'], ['Save role', async function (m) {
+        var areas = Array.from(m.querySelectorAll('input[data-area]:checked')).map(function (i) { return i.dataset.area; });
+        await call('saveRole', { id: r.id, name: m.querySelector('#rn').value, code: r.id ? undefined : m.querySelector('#rc').value, areas: areas });
+        await refreshRoleList(); toast('Role saved.'); PAGES.admin(el);
+      }, 'primary']], false);
+  };
+  $('#rnew', body).onclick = function () { editor({ areas: ['DASH', 'MESSAGES', 'HANDOVER'] }); };
+  var seed = $('#rseed', body); if (seed) seed.onclick = function () { act(call('seedRestoRoles').then(async function (n) { await refreshRoleList(); toast(n + ' roles added.'); PAGES.admin(el); })); };
+  body.querySelectorAll('[data-re]').forEach(function (b) { b.onclick = function () { editor(d.custom.filter(function (r) { return r.id === +b.dataset.re; })[0]); }; });
+  body.querySelectorAll('[data-rd]').forEach(function (b) { b.onclick = function () { var r = d.custom.filter(function (x) { return x.id === +b.dataset.rd; })[0]; sure('Delete the role ' + r.name + '?', function () { return call('deleteRole', r.id).then(async function () { await refreshRoleList(); toast('Role deleted.'); PAGES.admin(el); }); }, 'Delete'); }; });
+}
+
+// ---- Sign-ins (who signed in and when) ----
+async function adminLogins(el, body) {
+  var rows = await call('loginHistory');
+  body.innerHTML = '<div class="card"><h3>Sign-ins</h3><p class="hint">The latest ' + rows.length + ' successful sign-ins, newest first. Wrong passwords are blocked after 6 tries but are not listed.</p>' + (rows.length ? table([{ h: 'Time', f: function (r) { return esc(String(r.time).slice(0, 16)); } }, { h: 'Name', k: 'name' }, { h: 'Username', k: 'username' }, { h: 'Role', k: 'role' }], rows) : '<p class="hint">Nobody has signed in since this was switched on.</p>') + '</div>';
+}
+
+// ---- Approvals (a manager says yes or no) ----
+async function adminApprovals(el, body) {
+  var both = await Promise.all([has('ACCESS') ? call('approvalSettings') : Promise.resolve(null), call('approvals')]), st = both[0], d = both[1];
+  var pill = function (s) { return s === 'PENDING' ? '<b>Waiting</b>' : s === 'APPROVED' ? '<span class="ok">Approved</span>' : '<span class="err">Refused</span>'; };
+  body.innerHTML = (st ? '<div class="card"><label><input type="checkbox" id="avoid"' + (st.void ? ' checked' : '') + '> Voiding an invoice needs a manager\'s approval</label><p class="hint">When this is on, a person who may void but may not approve sends a request instead. Managers and admins can still void directly. A person cannot approve his own request.</p></div>' : '') +
+    '<div class="card"><h3>' + (d.manager ? 'Requests (' + d.pending + ' waiting)' : 'My requests') + '</h3>' + (d.items.length ? table([{ h: 'Status', f: function (r) { return pill(r.status); } }, { h: 'Request', k: 'summary' }, { h: 'Asked by', k: 'requested_by' }, { h: 'When', f: function (r) { return esc(String(r.requested_at).slice(0, 16)); } }, { h: 'Decision', f: function (r) { return r.decided_by ? esc(r.decided_by) + (r.note ? ': ' + esc(r.note) : '') : ''; } }, { h: '', f: function (r) { return d.manager && r.status === 'PENDING' && !r.mine ? '<button class="btn small primary" data-ay="' + r.id + '">Approve</button> <button class="btn small danger" data-an="' + r.id + '">Refuse</button>' : ''; } }], d.items) : '<p class="hint">Nothing here yet.</p>') + '</div>';
+  var tg = $('#avoid', body); if (tg) tg.onchange = function () { act(call('saveApprovalSettings', { void: tg.checked }).then(function () { toast(tg.checked ? 'Voids now need approval.' : 'Voids no longer need approval.'); })); };
+  body.querySelectorAll('[data-ay]').forEach(function (b) { b.onclick = function () { sure('Approve this request? It will take effect now.', function () { return call('approvalDecide', +b.dataset.ay, true, '').then(function () { toast('Approved.'); PAGES.admin(el); }); }, 'Approve'); }; });
+  body.querySelectorAll('[data-an]').forEach(function (b) { b.onclick = function () { ask('Refuse this request', [['n', 'Why do you refuse?', 'text', '']], function (g) { return call('approvalDecide', +b.dataset.an, false, g('n')).then(function () { toast('Refused.'); PAGES.admin(el); }); }, 'Refuse'); }; });
 }
 
 async function adminDepartments(el, body) {
@@ -2443,7 +2502,7 @@ async function posInvTab(body, back) {
   var f = SUB.pi = SUB.pi || { from: TODAY, to: TODAY, q: '' };
   body.innerHTML = '<div class="bar"><label>From <input type="date" id="pf1" value="' + f.from + '"></label><label>To <input type="date" id="pf2" value="' + f.to + '"></label><input id="pq" placeholder="Invoice, table or barman" value="' + esc(f.q) + '"><button class="btn primary" id="pg">Show</button></div><div class="card" id="pl"></div>';
   var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posInvoices', f.from, f.to, f.q), live = rows.filter(function (r) { return r.status !== 'VOID'; }); $('#pl', body).innerHTML = table([{ h: 'Invoice', k: 'code' }, { h: 'Time', f: function (r) { return esc(String(r.created_at).slice(5, 16)); } }, { h: 'Table', k: 'table' }, { h: 'Paid by', f: function (r) { return esc(r.method_label) + (r.room_number ? ' ' + esc(r.room_number) : ''); } }, { h: 'By', k: 'by' }, { h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: '', f: function (r) { return (r.status === 'VOID' ? '<span class="badge bad">Voided</span> ' : '') + '<button class="btn small" data-v="' + r.id + '">Open</button>'; } }], rows, { empty: 'No invoices in this period.' }) + (rows.length ? '<p class="hint">Total of valid invoices: <b>' + num(live.reduce(function (s, r) { return s + r.total; }, 0)) + '</b></p>' : '');
-    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = async function () { var i = await call('posInvoiceGet', +b.dataset.v); var btns = [['Close'], ['Print receipt', function () { posPrintInvoice(i); return false; }, 'primary', 1]]; if (has('POS_VOID') && i.status !== 'VOID') btns.splice(1, 0, ['Void this invoice', function (mm, close) { close(); ask('Void ' + i.code, [['r', 'Why is it voided?', 'text', '']], function (g) { return call('posVoidInvoice', i.id, g('r')).then(function () { toast('Voided.'); load(); }); }, 'Void'); return false; }, 'danger', 1]); modal('Invoice ' + i.code, '<p>Table ' + esc(i.table) + ' - ' + esc(i.created_at) + ' - ' + esc(i.by) + '</p>' + table([{ h: 'Item', k: 'name' }, { h: 'Command', k: 'command' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Total', n: 1, f: function (l) { return num(l.total); } }], i.lines) + '<p><b>' + num(i.total) + '</b> - ' + esc(i.method_label) + (i.room_number ? ' (room ' + esc(i.room_number) + ' ' + esc(i.guest_name) + ')' : '') + (i.status === 'VOID' ? '<br><span class="err">Voided by ' + esc(i.void_by) + ': ' + esc(i.void_reason) + '</span>' : '') + '</p>', btns, true); }; });
+    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = async function () { var i = await call('posInvoiceGet', +b.dataset.v); var btns = [['Close'], ['Print receipt', function () { posPrintInvoice(i); return false; }, 'primary', 1]]; if (has('POS_VOID') && i.status !== 'VOID') btns.splice(1, 0, ['Void this invoice', function (mm, close) { close(); ask('Void ' + i.code, [['r', 'Why is it voided?', 'text', '']], function (g) { return call('posVoidInvoice', i.id, g('r')).then(function (r) { toast(r && r.pending ? 'Sent to a manager for approval. It is not voided yet.' : 'Voided.'); load(); }); }, 'Void'); return false; }, 'danger', 1]); modal('Invoice ' + i.code, '<p>Table ' + esc(i.table) + ' - ' + esc(i.created_at) + ' - ' + esc(i.by) + '</p>' + table([{ h: 'Item', k: 'name' }, { h: 'Command', k: 'command' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Total', n: 1, f: function (l) { return num(l.total); } }], i.lines) + '<p><b>' + num(i.total) + '</b> - ' + esc(i.method_label) + (i.room_number ? ' (room ' + esc(i.room_number) + ' ' + esc(i.guest_name) + ')' : '') + (i.status === 'VOID' ? '<br><span class="err">Voided by ' + esc(i.void_by) + ': ' + esc(i.void_reason) + '</span>' : '') + '</p>', btns, true); }; });
   };
   $('#pg', body).onclick = load; $('#pq', body).onkeydown = function (e) { if (e.key === 'Enter') load(); }; load();
 }
