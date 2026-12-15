@@ -2146,6 +2146,7 @@ PAGES.admin = async function (el) {
     ['audit', 'Audit log', 'AUDIT'],
     ['logins', 'Sign-ins', 'AUDIT', 1],
     ['approvals', 'Approvals', 'APPROVE', 1],
+    ['posrules', 'POS money rules', 'SETTINGS', 1],
     ['notify', 'Notifications', 'NOTIFY'],
     ['settings', 'Settings & backup', 'SETTINGS']
   ].filter(function (t) { return has(t[2]) && (!t[3] || SET.business_type === 'hotel'); });
@@ -2159,6 +2160,7 @@ PAGES.admin = async function (el) {
   if (tab === 'roles') return adminRoles(el, body);
   if (tab === 'logins') return adminLogins(el, body);
   if (tab === 'approvals') return adminApprovals(el, body);
+  if (tab === 'posrules') return adminPosRules(el, body);
   if (tab === 'departments') return adminDepartments(el, body);
   if (tab === 'menu') return adminMenu(el, body);
   if (tab === 'audit') return adminAudit(el, body);
@@ -2278,12 +2280,22 @@ async function adminLogins(el, body) {
 }
 
 // ---- Approvals (a manager says yes or no) ----
+async function adminPosRules(el, body) {
+  var R = await call('posRules');
+  body.innerHTML = '<div class="card"><h3>Restaurant money rules</h3><p class="hint">These apply to every new restaurant invoice. Leave a percentage at 0 if you do not charge it. Old invoices never change.</p><div class="f">' +
+    '<label>Service charge %</label><div><input type="number" id="rs" min="0" max="30" step="0.5" value="' + R.service_pct + '" style="width:90px"></div>' +
+    '<label>VAT %</label><div><input type="number" id="rv" min="0" max="30" step="0.5" value="' + R.vat_pct + '" style="width:90px"></div>' +
+    '<label>VAT is</label><div><select id="rm"><option value="included"' + (R.vat_mode === 'included' ? ' selected' : '') + '>Already inside the menu prices</option><option value="added"' + (R.vat_mode === 'added' ? ' selected' : '') + '>Added on top of the bill</option></select></div>' +
+    '<label>Cash shift</label><div><label><input type="checkbox" id="rq"' + (R.require_shift ? ' checked' : '') + '> A person must open a cash shift before making invoices</label></div></div>' +
+    '<p class="hint">Order of the calculation: items - discount + service charge, then VAT. Amounts are rounded to whole francs.</p><button class="btn primary" id="rsave">Save</button></div>';
+  $('#rsave', body).onclick = function () { act(call('savePosRules', { service_pct: $('#rs', body).value, vat_pct: $('#rv', body).value, vat_mode: $('#rm', body).value, require_shift: $('#rq', body).checked }).then(function () { toast('Saved.'); })); };
+}
 async function adminApprovals(el, body) {
   var both = await Promise.all([has('ACCESS') ? call('approvalSettings') : Promise.resolve(null), call('approvals')]), st = both[0], d = both[1];
   var pill = function (s) { return s === 'PENDING' ? '<b>Waiting</b>' : s === 'APPROVED' ? '<span class="ok">Approved</span>' : '<span class="err">Refused</span>'; };
-  body.innerHTML = (st ? '<div class="card"><label><input type="checkbox" id="avoid"' + (st.void ? ' checked' : '') + '> Voiding an invoice needs a manager\'s approval</label><p class="hint">When this is on, a person who may void but may not approve sends a request instead. Managers and admins can still void directly. A person cannot approve his own request.</p></div>' : '') +
+  body.innerHTML = (st ? '<div class="card"><label><input type="checkbox" id="avoid"' + (st.void ? ' checked' : '') + '> Voiding an invoice needs a manager\'s approval</label><br><label><input type="checkbox" id="avoidr"' + (st.refund ? ' checked' : '') + '> Giving money back (a refund) needs a manager\'s approval</label><p class="hint">When this is on, a person who may void but may not approve sends a request instead. Managers and admins can still void directly. A person cannot approve his own request.</p></div>' : '') +
     '<div class="card"><h3>' + (d.manager ? 'Requests (' + d.pending + ' waiting)' : 'My requests') + '</h3>' + (d.items.length ? table([{ h: 'Status', f: function (r) { return pill(r.status); } }, { h: 'Request', k: 'summary' }, { h: 'Asked by', k: 'requested_by' }, { h: 'When', f: function (r) { return esc(String(r.requested_at).slice(0, 16)); } }, { h: 'Decision', f: function (r) { return r.decided_by ? esc(r.decided_by) + (r.note ? ': ' + esc(r.note) : '') : ''; } }, { h: '', f: function (r) { return d.manager && r.status === 'PENDING' && !r.mine ? '<button class="btn small primary" data-ay="' + r.id + '">Approve</button> <button class="btn small danger" data-an="' + r.id + '">Refuse</button>' : ''; } }], d.items) : '<p class="hint">Nothing here yet.</p>') + '</div>';
-  var tg = $('#avoid', body); if (tg) tg.onchange = function () { act(call('saveApprovalSettings', { void: tg.checked }).then(function () { toast(tg.checked ? 'Voids now need approval.' : 'Voids no longer need approval.'); })); };
+  var tg = $('#avoid', body), tr = $('#avoidr', body); if (tg) tg.onchange = tr.onchange = function () { act(call('saveApprovalSettings', { void: tg.checked, refund: tr.checked }).then(function () { toast('Saved.'); })); };
   body.querySelectorAll('[data-ay]').forEach(function (b) { b.onclick = function () { sure('Approve this request? It will take effect now.', function () { return call('approvalDecide', +b.dataset.ay, true, '').then(function () { toast('Approved.'); PAGES.admin(el); }); }, 'Approve'); }; });
   body.querySelectorAll('[data-an]').forEach(function (b) { b.onclick = function () { ask('Refuse this request', [['n', 'Why do you refuse?', 'text', '']], function (g) { return call('approvalDecide', +b.dataset.an, false, g('n')).then(function () { toast('Refused.'); PAGES.admin(el); }); }, 'Refuse'); }; });
 }
@@ -2343,16 +2355,33 @@ function posReceiptHtml(d) {
     '<div class="c s">Served by: ' + esc(d.waiters.join(', ') || d.by || '-') + '</div><hr><table>' +
     d.lines.map(function (l) { return '<tr><td colspan="2" class="b">' + esc(l.name) + '</td></tr><tr><td class="s">' + num(l.price) + ' x ' + l.qty + '</td><td class="r">' + num(l.total) + ' ' + esc(cur) + '</td></tr>'; }).join('') + '</table><hr>' +
     (d.draft ? '<div class="c b">THIS IS NOT AN OFFICIAL RECEIPT</div><hr>' : '') +
-    '<table><tr><td class="b">TOTAL ' + esc(cur) + '</td><td class="r b">' + num(d.total) + '</td></tr>' +
-    (d.draft ? '' : '<tr><td>Paid by</td><td class="r">' + esc(d.method_label) + '</td></tr>' + (d.room_number ? '<tr><td colspan="2">Room ' + esc(d.room_number) + ' - ' + esc(d.guest_name) + '</td></tr>' : '') + (d.method === 'CASH' && d.received > d.total ? '<tr><td>Received</td><td class="r">' + num(d.received) + '</td></tr><tr><td>Change</td><td class="r">' + num(d.change) + '</td></tr>' : '')) + '</table><hr>' +
+    posTotalsHtml_(d, cur) +
     '<div class="c">NUMBER OF ITEMS: ' + d.items + '</div>' + (d.orders ? '<div class="c s">Orders: ' + esc(d.orders) + '</div>' : '') + '<div class="c s">Time: ' + esc(String(d.at).slice(0, 16)) + '</div><hr>' +
     '<div class="c s">Printed by ' + esc((ME && ME.name) || '') + ' - ' + esc(String(nowLocal()).slice(0, 16)) + '</div><div class="c s">' + esc(R.receipt_footer || 'Thank you') + '</div>';
   return h;
 }
+function posTotalsHtml_(d, cur) {
+  var h = '<table>', row = function (a, b, bold) { return '<tr><td' + (bold ? ' class="b"' : '') + '>' + a + '</td><td class="r' + (bold ? ' b' : '') + '">' + b + '</td></tr>'; };
+  if (!d.draft && (d.discount || d.service || d.vat)) {
+    h += row('Subtotal', num(d.subtotal));
+    if (d.discount) h += row('Discount', '-' + num(d.discount));
+    if (d.service) h += row('Service charge' + (d.service_pct ? ' ' + d.service_pct + '%' : ''), num(d.service));
+    if (d.vat) h += row('VAT' + (d.vat_pct ? ' ' + d.vat_pct + '%' : '') + (d.vat_mode === 'added' ? '' : ' (included)'), num(d.vat));
+  }
+  h += row('TOTAL ' + esc(cur), num(d.total), 1);
+  if (!d.draft) {
+    if (d.payments && d.payments.length && d.method !== 'ROOM') d.payments.forEach(function (p) { h += row((p.kind === 'REFUND' ? 'Refunded ' : 'Paid ') + esc(p.label), (p.kind === 'REFUND' ? '-' : '') + num(p.amount)); });
+    else h += row('Paid by', esc(d.method_label));
+    if (d.room_number) h += '<tr><td colspan="2">Room ' + esc(d.room_number) + ' - ' + esc(d.guest_name) + '</td></tr>';
+    if (d.change > 0 && (d.legacy || (d.payments && d.payments.length))) { if (d.legacy && d.method === 'CASH' && d.received > d.total) h += row('Received', num(d.received)); h += row('Change', num(d.change)); }
+    if (d.balance > 0) h += row('STILL TO PAY', num(d.balance), 1) + (d.customer ? '<tr><td colspan="2">Customer: ' + esc(d.customer) + (d.customer_phone ? ' ' + esc(d.customer_phone) : '') + '</td></tr>' : '');
+  }
+  return h + '</table><hr>';
+}
 function nowLocal() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 function posPrintInvoice(i) {
   var codes = {}; i.lines.forEach(function (l) { if (l.command) codes[l.command] = 1; });
-  posPrintHtml(posReceiptHtml({ table: i.table, code: i.code, status: i.status, waiters: i.waiters || [], by: i.by, lines: i.lines, total: i.total, method: i.method, method_label: i.method_label, room_number: i.room_number, guest_name: i.guest_name, received: i.received, change: i.change, items: i.items != null ? i.items : i.lines.reduce(function (n, l) { return n + l.qty; }, 0), orders: Object.keys(codes).join(', '), at: i.created_at }));
+  posPrintHtml(posReceiptHtml({ table: i.table, code: i.code, status: i.status, waiters: i.waiters || [], by: i.by, lines: i.lines, total: i.total, method: i.method, method_label: i.method_label, room_number: i.room_number, guest_name: i.guest_name, received: i.received, change: i.change, legacy: i.legacy, subtotal: i.subtotal, discount: i.discount, service: i.service, vat: i.vat, service_pct: i.service_pct, vat_pct: i.vat_pct, vat_mode: i.vat_mode, payments: i.payments, balance: i.balance, customer: i.customer, customer_phone: i.customer_phone, items: i.items != null ? i.items : i.lines.reduce(function (n, l) { return n + l.qty; }, 0), orders: Object.keys(codes).join(', '), at: i.created_at }));
 }
 /** Bill for a table before it is paid (what the waiter brings to the customer). */
 function posPrintDraft(t) {
@@ -2369,7 +2398,7 @@ PAGES.pos = async function (el) {
   var tabs = [];
   if (has('POS_ORDER')) tabs.push(['new', 'New command'], ['mine', 'My commands']);
   if (has('POS_STATION')) { if (ME && ME.role === 'BARMAN') tabs.push(['BAR', 'Bar'], ['KITCHEN', 'Kitchen']); else tabs.push(['KITCHEN', 'Kitchen'], ['BAR', 'Bar']); }
-  if (has('POS_BILL')) tabs.push(['tables', 'Tables and bills'], ['cmds', 'All commands'], ['invs', 'Invoices']);
+  if (has('POS_BILL')) tabs.push(['tables', 'Tables and bills'], ['cmds', 'All commands'], ['invs', 'Invoices'], ['shift', 'Cash shift']);
   if (!tabs.length) { el.innerHTML = '<p class="hint">No restaurant screens for you.</p>'; return; }
   var tab = pickTab('pos', tabs);
   el.innerHTML = '<h2>Restaurant</h2>' + tabBar(tabs, tab) + '<div id="pb"></div>';
@@ -2380,6 +2409,7 @@ PAGES.pos = async function (el) {
   if (tab === 'KITCHEN' || tab === 'BAR') return posStationTab(body, tab);
   if (tab === 'tables') return posTablesTab(body, back);
   if (tab === 'cmds') return posCmdsTab(body, back);
+  if (tab === 'shift') return posShiftTab(body, back);
   return posInvTab(body, back);
 };
 function posAlive(body) { return document.body.contains(body) && !document.hidden; }
@@ -2472,37 +2502,124 @@ async function posTablesTab(body, back) {
   body.querySelectorAll('[data-dr]').forEach(function (b) { b.onclick = function () { posPrintDraft(ts[+b.dataset.dr]); }; });
   setTimeout(function () { if (posAlive(body) && SUB.pos === 'tables' && !document.querySelector('.ov')) back(); }, 30000);
 }
+function posCalcC(sub, disc, R) {
+  var discount = Math.min(sub, Math.max(0, disc)), net = Math.round((sub - discount) * 100) / 100;
+  var service = R.service_pct ? Math.round(net * R.service_pct / 100) : 0, base = net + service, vat = 0, total = base;
+  if (R.vat_pct) { if (R.vat_mode === 'added') { vat = Math.round(base * R.vat_pct / 100); total = base + vat; } else vat = Math.round(base * R.vat_pct / (100 + R.vat_pct)); }
+  return { subtotal: sub, discount: discount, service: service, vat: vat, total: Math.round(total * 100) / 100 };
+}
+var POS_PAYOPTS = '<option value="CASH">Cash</option><option value="MOMO">Mobile money</option><option value="CARD">Card</option><option value="BANK">Bank transfer</option>';
+async function posShiftTab(body, back) {
+  var cur = await call('shiftCurrent'), f = SUB.ps = SUB.ps || { from: TODAY, to: TODAY };
+  var mm = function (k) { return POS_METHODS_C[k] || k; }, hist = '<div class="card"><h3>Shifts</h3><div class="bar"><label>From <input type="date" id="sf1" value="' + f.from + '"></label><label>To <input type="date" id="sf2" value="' + f.to + '"></label><button class="btn" id="sg">Show</button></div><div id="sl"></div></div>';
+  if (!cur.open) body.innerHTML = '<div class="card"><h3>No open shift</h3><p class="hint">Open your shift when you start taking money. Count the cash in the drawer first. At the end you count again and the system tells you if anything is missing.</p><button class="btn primary" id="so">Open my shift</button></div>' + hist;
+  else {
+    var s = cur.shift, x = s.sum;
+    body.innerHTML = '<div class="card"><div class="bar"><h3>Shift open since ' + esc(String(s.opened_at).slice(5, 16)) + '</h3><button class="btn" id="sr">Refresh</button></div>' +
+      '<table><tr><td>Cash at the start</td><td class="n">' + num(s.opening_cash) + '</td></tr><tr><td>Cash sales (after refunds)</td><td class="n">' + num(x.cash) + '</td></tr><tr><td>Cash put in</td><td class="n">' + num(x.moves_in) + '</td></tr><tr><td>Cash taken out</td><td class="n">-' + num(x.moves_out) + '</td></tr><tr><td><b>Cash that should be in the drawer</b></td><td class="n"><b>' + num(s.expected_cash) + '</b></td></tr></table>' +
+      '<p class="hint">Other money taken in this shift: ' + (Object.keys(x.by).filter(function (k) { return k !== 'CASH'; }).map(function (k) { return mm(k) + ' ' + num(x.by[k]); }).join(', ') || 'none') + '. Payments: ' + x.payments + '.</p>' +
+      '<div class="bar"><button class="btn" id="si">Put cash in</button><button class="btn" id="sx">Take cash out</button><button class="btn danger" id="sc">Close my shift</button></div>' +
+      (x.moves.length ? table([{ h: 'When', f: function (r) { return esc(String(r.at).slice(11, 16)); } }, { h: '', f: function (r) { return r.kind === 'IN' ? 'In' : 'Out'; } }, { h: 'Amount', n: 1, f: function (r) { return num(r.amount); } }, { h: 'Reason', k: 'reason' }], x.moves) : '') + '</div>' + hist;
+  }
+  var go = back;
+  var o = $('#so', body); if (o) o.onclick = function () { ask('Open my shift', [['c', 'Cash in the drawer now', 'number', '0']], function (g) { return call('shiftOpen', g('c')).then(function () { toast('Shift opened.'); go(); }); }, 'Open shift'); };
+  var rf = $('#sr', body); if (rf) rf.onclick = go;
+  var mv = function (kind) { return function () { ask(kind === 'IN' ? 'Put cash in the drawer' : 'Take cash out of the drawer', [['a', 'Amount', 'number', ''], ['r', 'Reason', 'text', '']], function (g) { return call('shiftMove', kind, g('a'), g('r')).then(function () { toast('Saved.'); go(); }); }, 'Save'); }; };
+  var si = $('#si', body); if (si) si.onclick = mv('IN'); var sx = $('#sx', body); if (sx) sx.onclick = mv('OUT');
+  var sc = $('#sc', body); if (sc) sc.onclick = function () { ask('Close my shift - count the cash (should be ' + num(cur.shift.expected_cash) + ')', [['c', 'Cash counted', 'number', ''], ['n', 'Note (needed if it does not match)', 'text', '']], function (g) { return call('shiftClose', g('c'), g('n')).then(function (r) { modal('Shift closed', '<div style="text-align:center"><p>Expected ' + num(r.expected_cash) + ' - counted ' + num(r.counted_cash) + '</p><p style="font-size:20px"><b>' + (Math.abs(r.difference) < 0.005 ? 'The cash is correct.' : (r.difference > 0 ? 'Over by ' : 'Short by ') + num(Math.abs(r.difference))) + '</b></p></div>', [['Close']], true); go(); }); }, 'Close shift'); };
+  var load = async function () { f.from = $('#sf1', body).value; f.to = $('#sf2', body).value; var rows = await call('shifts', f.from, f.to); $('#sl', body).innerHTML = table([{ h: 'Cashier', k: 'user_name' }, { h: 'Opened', f: function (r) { return esc(String(r.opened_at).slice(5, 16)); } }, { h: 'Closed', f: function (r) { return r.closed_at ? esc(String(r.closed_at).slice(5, 16)) : '<b>open</b>'; } }, { h: 'Start', n: 1, f: function (r) { return num(r.opening_cash); } }, { h: 'Expected', n: 1, f: function (r) { return num(r.expected_cash); } }, { h: 'Counted', n: 1, f: function (r) { return r.status === 'OPEN' ? '' : num(r.counted_cash); } }, { h: 'Difference', n: 1, f: function (r) { return r.status === 'OPEN' ? '' : (Math.abs(r.difference) < 0.005 ? '0' : '<span class="err">' + num(r.difference) + '</span>'); } }, { h: 'Note', k: 'note' }], rows, { empty: 'No shifts in this period.' }); };
+  $('#sg', body).onclick = load; load();
+}
 async function posInvoiceModal(t, back) {
-  var guests = null, lines = [];
+  var guests = null, lines = [], R = { service_pct: 0, vat_pct: 0, vat_mode: 'included', can_discount: false }, touched = false, K = null;
+  try { R = await call('posRules'); } catch (e) {}
   t.commands.forEach(function (c) { c.lines.forEach(function (l) { if (l.remaining > 0) lines.push({ id: l.id, name: l.name, price: l.price, remaining: l.remaining, code: c.code, ready: l.ready }); }); });
   var html = '<table><tr><th></th><th>Item</th><th class="n">Price</th><th class="n">Left</th><th class="n">Pay now</th></tr>' + lines.map(function (l) { return '<tr><td><input type="checkbox" data-c="' + l.id + '" checked></td><td>' + esc(l.name) + (l.ready ? '' : ' <span class="hint">(not ready)</span>') + '<div class="hint">' + esc(l.code) + '</div></td><td class="n">' + num(l.price) + '</td><td class="n">' + l.remaining + '</td><td class="n"><input type="number" min="1" max="' + l.remaining + '" value="' + l.remaining + '" data-q="' + l.id + '" style="width:60px"></td></tr>'; }).join('') + '</table>' +
-    '<div class="f"><label>Total to pay now</label><div><b id="itot"></b></div><label>Paid by</label><div><select id="imeth"><option value="CASH">Cash</option><option value="MOMO">Mobile money</option><option value="CARD">Card</option><option value="ROOM">Charge to a guest room</option></select></div><label id="lrec">Cash received</label><div id="drec"><input type="number" id="irec" placeholder="optional"> <span class="hint" id="ichg"></span></div><label id="lrm" style="display:none">Guest in room</label><div id="drm" style="display:none"><select id="iroom"><option value="">Loading...</option></select></div><label>Note</label><div><input id="inote" maxlength="160"></div></div>';
+    '<div class="f"><label>Bill</label><div id="ibk"></div>' +
+    (R.can_discount ? '<label>Discount</label><div><select id="idt"><option value="PCT">Percent</option><option value="AMT">Amount</option></select> <input type="number" id="idv" min="0" placeholder="0" style="width:90px"> <input id="idr" placeholder="Why?" maxlength="100" style="width:140px"></div>' : '') +
+    '<label>How is it paid</label><div><select id="imeth"><option value="PAY">Pay now (cash, mobile money, card, bank)</option><option value="ROOM">Charge to a guest room</option></select></div>' +
+    '<label class="lpy">Payments</label><div class="dpy"><div id="prows"></div><button type="button" class="btn small" id="padd">Add another payment</button> <span class="hint" id="psum"></span></div>' +
+    '<label id="lcu" style="display:none">Customer</label><div id="dcu" style="display:none"><input id="icn" placeholder="Name (needed when not fully paid)" maxlength="60"> <input id="icp" placeholder="Phone" maxlength="30" style="width:130px"></div>' +
+    '<label id="lrm" style="display:none">Guest in room</label><div id="drm" style="display:none"><select id="iroom"><option value="">Loading...</option></select></div><label>Note</label><div><input id="inote" maxlength="160"></div></div>';
   var m = modal('Invoice - table ' + t.table, html, [['Cancel'], ['Make the invoice', function (mm) {
     var sel = lines.filter(function (l) { return $('[data-c="' + l.id + '"]', mm).checked; }).map(function (l) { return { line_id: l.id, qty: +$('[data-q="' + l.id + '"]', mm).value }; });
     if (!sel.length) { toast('Tick at least one line.', true); return false; }
-    var meth = $('#imeth', mm).value, d = { lines: sel, method: meth, note: $('#inote', mm).value };
-    if (meth === 'CASH') d.received = $('#irec', mm).value; if (meth === 'ROOM') { d.booking_id = +$('#iroom', mm).value; if (!d.booking_id) { toast('Choose the guest room.', true); return false; } }
-    return call('posInvoice', d).then(function (inv) { toast('Invoice ' + inv.code + ' done.'); back(); posInvoiceDone(inv); });
+    var d = { lines: sel, note: $('#inote', mm).value };
+    if (R.can_discount && +$('#idv', mm).value > 0) d.discount = { type: $('#idt', mm).value, value: $('#idv', mm).value, reason: $('#idr', mm).value };
+    if ($('#imeth', mm).value === 'ROOM') { d.method = 'ROOM'; d.booking_id = +$('#iroom', mm).value; if (!d.booking_id) { toast('Choose the guest room.', true); return false; } }
+    else {
+      d.payments = []; mm.querySelectorAll('.prow').forEach(function (r) { var a = +$('.pa', r).value; if (a > 0) d.payments.push({ method: $('.pm', r).value, amount: a, ref: $('.pr', r).value }); });
+      d.customer = { name: $('#icn', mm).value, phone: $('#icp', mm).value };
+    }
+    return call('posInvoice', d).then(function (inv) { toast(inv.status === 'PART' ? 'Invoice ' + inv.code + ' done. The customer still owes ' + num(inv.balance) + '.' : 'Invoice ' + inv.code + ' done.'); back(); posInvoiceDone(inv); });
   }, 'primary']]).el;
-  var calc = function () { var s = 0; lines.forEach(function (l) { if ($('[data-c="' + l.id + '"]', m).checked) s += l.price * Math.max(0, Math.min(l.remaining, +$('[data-q="' + l.id + '"]', m).value || 0)); }); $('#itot', m).textContent = num(s); var r = +$('#irec', m).value; $('#ichg', m).textContent = r && r >= s ? 'Change: ' + num(r - s) : (r ? 'Not enough' : ''); };
-  m.addEventListener('input', calc); m.addEventListener('change', calc); calc();
+  var addRow = function () {
+    var r = document.createElement('div'); r.className = 'prow'; r.style.margin = '3px 0';
+    r.innerHTML = '<select class="pm">' + POS_PAYOPTS + '</select> <input type="number" class="pa" min="0" placeholder="Amount" style="width:110px"> <input class="pr" placeholder="Reference" maxlength="40" style="width:120px"> <button type="button" class="btn small px">x</button>';
+    $('#prows', m).appendChild(r);
+  };
+  var calc = function () {
+    var sub = 0; lines.forEach(function (l) { if ($('[data-c="' + l.id + '"]', m).checked) sub += l.price * Math.max(0, Math.min(l.remaining, +$('[data-q="' + l.id + '"]', m).value || 0)); });
+    var disc = 0; if (R.can_discount) { var dv = +$('#idv', m).value || 0; disc = $('#idt', m).value === 'PCT' ? Math.round(sub * Math.min(dv, 100) / 100) : Math.min(dv, sub); }
+    K = posCalcC(sub, disc, R);
+    $('#ibk', m).innerHTML = '<div>Items: ' + num(K.subtotal) + '</div>' + (K.discount ? '<div>Discount: -' + num(K.discount) + '</div>' : '') + (K.service ? '<div>Service charge ' + R.service_pct + '%: ' + num(K.service) + '</div>' : '') + (K.vat ? '<div>VAT ' + R.vat_pct + '% ' + (R.vat_mode === 'added' ? '(added)' : '(included)') + ': ' + num(K.vat) + '</div>' : '') + '<div style="font-size:18px"><b>To pay: ' + num(K.total) + '</b></div>';
+    var room = $('#imeth', m).value === 'ROOM', rs = m.querySelectorAll('.prow');
+    if (!touched && rs.length === 1) $('.pa', rs[0]).value = K.total > 0 ? K.total : '';
+    var paid = 0, cash = 0; rs.forEach(function (r) { var a = +$('.pa', r).value || 0; paid += a; if ($('.pm', r).value === 'CASH') cash += a; });
+    var txt = '', owed = 0;
+    if (!room) { if (paid > K.total + 0.004) txt = paid - K.total <= cash + 0.004 ? 'Change to give: ' + num(paid - K.total) : 'Mobile money, card or bank cannot be more than the bill.'; else if (paid < K.total - 0.004) { owed = K.total - paid; txt = 'Still owed: ' + num(owed); } else txt = 'Fully paid.'; }
+    $('#psum', m).textContent = txt;
+    $('#lcu', m).style.display = $('#dcu', m).style.display = !room && owed > 0 ? '' : 'none';
+  };
+  addRow();
+  m.addEventListener('input', function (e) { if (e.target.classList && e.target.classList.contains('pa')) touched = true; calc(); }); m.addEventListener('change', calc);
+  m.addEventListener('click', function (e) {
+    if (e.target.id === 'padd') { addRow(); touched = true; var rs = m.querySelectorAll('.prow'); $('.pa', rs[0]).value = ''; calc(); }
+    if (e.target.classList && e.target.classList.contains('px')) { var rs2 = m.querySelectorAll('.prow'); if (rs2.length > 1) { e.target.closest('.prow').remove(); calc(); } }
+  });
+  calc();
   $('#imeth', m).onchange = async function () {
-    var v = this.value; $('#lrec', m).style.display = $('#drec', m).style.display = v === 'CASH' ? '' : 'none'; $('#lrm', m).style.display = $('#drm', m).style.display = v === 'ROOM' ? '' : 'none';
+    var v = this.value; m.querySelectorAll('.lpy,.dpy').forEach(function (x) { x.style.display = v === 'PAY' ? '' : 'none'; }); $('#lrm', m).style.display = $('#drm', m).style.display = v === 'ROOM' ? '' : 'none'; calc();
     if (v === 'ROOM' && !guests) { try { guests = await call('posGuests'); } catch (e) { guests = []; } $('#iroom', m).innerHTML = '<option value="">' + (guests.length ? 'Choose...' : 'Nobody is in the hotel') + '</option>' + guests.map(function (g) { return '<option value="' + g.id + '">Room ' + esc(g.room_number) + ' - ' + esc(g.guest_name) + '</option>'; }).join(''); }
   };
 }
-function posInvoiceDone(inv) { modal('Invoice ' + inv.code, '<div style="text-align:center"><div style="font-size:24px;font-weight:700">' + esc(inv.code) + '</div><div>Table ' + esc(inv.table) + ' - <b>' + num(inv.total) + '</b></div><div>' + esc(inv.method_label) + (inv.room_number ? ' (room ' + esc(inv.room_number) + ')' : '') + (inv.change ? '<br>Change to give: <b>' + num(inv.change) + '</b>' : '') + '</div></div>', [['Close'], ['Print receipt', function () { posPrintInvoice(inv); return false; }, 'primary', 1]], true); }
+function posInvoiceDone(inv) {
+  var pays = (inv.payments || []).filter(function (p) { return p.kind === 'PAY' && inv.method !== 'ROOM'; }).map(function (p) { return esc(p.label) + ' ' + num(p.amount); }).join(' + ');
+  modal('Invoice ' + inv.code, '<div style="text-align:center"><div style="font-size:24px;font-weight:700">' + esc(inv.code) + '</div><div>Table ' + esc(inv.table) + ' - <b>' + num(inv.total) + '</b></div>' + (inv.discount ? '<div class="hint">Discount ' + num(inv.discount) + ' given</div>' : '') + '<div>' + (pays || esc(inv.method_label)) + (inv.room_number ? ' (room ' + esc(inv.room_number) + ')' : '') + (inv.change ? '<br>Change to give: <b>' + num(inv.change) + '</b>' : '') + '</div>' + (inv.balance > 0 ? '<div class="err" style="font-size:18px;margin-top:8px">Customer ' + esc(inv.customer) + ' still owes <b>' + num(inv.balance) + '</b></div>' : '') + '</div>', [['Close'], ['Print receipt', function () { posPrintInvoice(inv); return false; }, 'primary', 1]], true);
+}
 async function posCmdsTab(body, back) {
   var f = SUB.pc = SUB.pc || { from: TODAY, to: TODAY, q: '' };
   body.innerHTML = '<div class="bar"><label>From <input type="date" id="pf1" value="' + f.from + '"></label><label>To <input type="date" id="pf2" value="' + f.to + '"></label><input id="pq" placeholder="Code, table or waiter" value="' + esc(f.q) + '"><button class="btn primary" id="pg">Show</button></div><div id="pl"></div>';
   var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posCommands', f.from, f.to, f.q); $('#pl', body).innerHTML = rows.length ? rows.map(function (c) { return posCmdCard(c, '<div class="bar"><button class="btn small" data-p="' + c.id + '">Print slip</button>' + (has('POS_VOID') && c.state !== 'CANCELLED' && !c.lines.some(function (l) { return l.billed_qty > 0; }) ? '<button class="btn small danger" data-x="' + c.id + '">Cancel</button>' : '') + '</div>'); }).join('') : '<p class="hint">No commands found.</p>'; posWireCmds($('#pl', body), rows, load); };
   $('#pg', body).onclick = load; $('#pq', body).onkeydown = function (e) { if (e.key === 'Enter') load(); }; load();
 }
+async function posInvOpen(id, reload) {
+  var i = await call('posInvoiceGet', id), btns = [['Close'], ['Print receipt', function () { posPrintInvoice(i); return false; }, 'primary', 1]];
+  if (has('POS_BILL') && i.status === 'PART') btns.splice(1, 0, ['Take payment', function (mm, close) { close(); posTakePayment(i, reload); return false; }, 'primary', 1]);
+  if (has('POS_VOID') && i.status === 'PAID' && !i.legacy && i.paid - i.refunded > 0) btns.splice(1, 0, ['Give money back', function (mm, close) { close(); posRefundAsk(i, reload); return false; }, '', 1]);
+  if (has('POS_VOID') && i.status !== 'VOID') btns.splice(1, 0, ['Void this invoice', function (mm, close) { close(); ask('Void ' + i.code, [['r', 'Why is it voided?', 'text', '']], function (g) { return call('posVoidInvoice', i.id, g('r')).then(function (r) { toast(r && r.pending ? 'Sent to a manager for approval. It is not voided yet.' : 'Voided.'); reload(); }); }, 'Void'); return false; }, 'danger', 1]);
+  var brk = (i.discount || i.service || i.vat) ? '<div class="hint">Items ' + num(i.subtotal) + (i.discount ? ' - discount ' + num(i.discount) + (i.discount_reason ? ' (' + esc(i.discount_reason) + ')' : '') : '') + (i.service ? ' + service ' + num(i.service) : '') + (i.vat ? ' - VAT ' + num(i.vat) + (i.vat_mode === 'added' ? ' (added)' : ' (included)') : '') + '</div>' : '';
+  var pay = i.payments && i.payments.length ? '<h4>Payments</h4>' + table([{ h: 'When', f: function (p) { return esc(String(p.at).slice(5, 16)); } }, { h: 'Method', f: function (p) { return (p.kind === 'REFUND' ? 'Refund - ' : '') + esc(p.label) + (p.ref ? ' (' + esc(p.ref) + ')' : ''); } }, { h: 'By', k: 'by' }, { h: 'Amount', n: 1, f: function (p) { return (p.kind === 'REFUND' ? '-' : '') + num(p.amount); } }], i.payments) : '';
+  modal('Invoice ' + i.code, '<p>Table ' + esc(i.table) + ' - ' + esc(i.created_at) + ' - ' + esc(i.by) + '</p>' + table([{ h: 'Item', k: 'name' }, { h: 'Command', k: 'command' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Total', n: 1, f: function (l) { return num(l.total); } }], i.lines) + brk + '<p><b>' + num(i.total) + '</b> - ' + esc(i.method_label) + (i.room_number ? ' (room ' + esc(i.room_number) + ' ' + esc(i.guest_name) + ')' : '') + (i.status === 'PART' ? '<br><span class="err">Customer ' + esc(i.customer) + (i.customer_phone ? ' ' + esc(i.customer_phone) : '') + ' still owes ' + num(i.balance) + '</span>' : '') + (i.refunded ? '<br>Money given back: ' + num(i.refunded) : '') + (i.status === 'VOID' ? '<br><span class="err">Voided by ' + esc(i.void_by) + ': ' + esc(i.void_reason) + '</span>' : '') + '</p>' + pay, btns, true);
+}
+function posTakePayment(i, reload) {
+  ask('Payment on ' + i.code + ' (owed ' + num(i.balance) + ')', [['m', 'Paid by', 'select', 'CASH', [['CASH', 'Cash'], ['MOMO', 'Mobile money'], ['CARD', 'Card'], ['BANK', 'Bank transfer']]], ['a', 'Amount', 'number', i.balance], ['r', 'Reference', 'text', '']], function (g) {
+    return call('posPay', i.id, [{ method: g('m'), amount: g('a'), ref: g('r') }]).then(function (r) { toast(r.status === 'PAID' ? 'Paid in full.' : 'Saved. Still owed ' + num(r.balance) + '.'); reload(); posInvoiceDone(r); });
+  }, 'Take payment');
+}
+function posRefundAsk(i, reload) {
+  var by = {}; (i.payments || []).forEach(function (p) { by[p.method] = (by[p.method] || 0) + (p.kind === 'REFUND' ? -1 : 1) * p.amount; });
+  var opts = Object.keys(by).filter(function (k) { return by[k] > 0; }).map(function (k) { return [k, (POS_METHODS_C[k] || k) + ' (up to ' + num(by[k]) + ')']; });
+  ask('Give money back on ' + i.code, [['m', 'Give back by', 'select', opts.length ? opts[0][0] : '', opts], ['a', 'Amount', 'number', ''], ['r', 'Why?', 'text', '']], function (g) {
+    return call('posRefund', i.id, g('a'), g('m'), g('r')).then(function (r) { toast(r && r.pending ? 'Sent to a manager for approval. Nothing was given back yet.' : 'Recorded. Give the money back to the customer.'); reload(); });
+  }, 'Record refund');
+}
+var POS_METHODS_C = { CASH: 'Cash', MOMO: 'Mobile money', CARD: 'Card', BANK: 'Bank transfer' };
 async function posInvTab(body, back) {
   var f = SUB.pi = SUB.pi || { from: TODAY, to: TODAY, q: '' };
   body.innerHTML = '<div class="bar"><label>From <input type="date" id="pf1" value="' + f.from + '"></label><label>To <input type="date" id="pf2" value="' + f.to + '"></label><input id="pq" placeholder="Invoice, table or barman" value="' + esc(f.q) + '"><button class="btn primary" id="pg">Show</button></div><div class="card" id="pl"></div>';
-  var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posInvoices', f.from, f.to, f.q), live = rows.filter(function (r) { return r.status !== 'VOID'; }); $('#pl', body).innerHTML = table([{ h: 'Invoice', k: 'code' }, { h: 'Time', f: function (r) { return esc(String(r.created_at).slice(5, 16)); } }, { h: 'Table', k: 'table' }, { h: 'Paid by', f: function (r) { return esc(r.method_label) + (r.room_number ? ' ' + esc(r.room_number) : ''); } }, { h: 'By', k: 'by' }, { h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: '', f: function (r) { return (r.status === 'VOID' ? '<span class="badge bad">Voided</span> ' : '') + '<button class="btn small" data-v="' + r.id + '">Open</button>'; } }], rows, { empty: 'No invoices in this period.' }) + (rows.length ? '<p class="hint">Total of valid invoices: <b>' + num(live.reduce(function (s, r) { return s + r.total; }, 0)) + '</b></p>' : '');
-    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = async function () { var i = await call('posInvoiceGet', +b.dataset.v); var btns = [['Close'], ['Print receipt', function () { posPrintInvoice(i); return false; }, 'primary', 1]]; if (has('POS_VOID') && i.status !== 'VOID') btns.splice(1, 0, ['Void this invoice', function (mm, close) { close(); ask('Void ' + i.code, [['r', 'Why is it voided?', 'text', '']], function (g) { return call('posVoidInvoice', i.id, g('r')).then(function (r) { toast(r && r.pending ? 'Sent to a manager for approval. It is not voided yet.' : 'Voided.'); load(); }); }, 'Void'); return false; }, 'danger', 1]); modal('Invoice ' + i.code, '<p>Table ' + esc(i.table) + ' - ' + esc(i.created_at) + ' - ' + esc(i.by) + '</p>' + table([{ h: 'Item', k: 'name' }, { h: 'Command', k: 'command' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Total', n: 1, f: function (l) { return num(l.total); } }], i.lines) + '<p><b>' + num(i.total) + '</b> - ' + esc(i.method_label) + (i.room_number ? ' (room ' + esc(i.room_number) + ' ' + esc(i.guest_name) + ')' : '') + (i.status === 'VOID' ? '<br><span class="err">Voided by ' + esc(i.void_by) + ': ' + esc(i.void_reason) + '</span>' : '') + '</p>', btns, true); }; });
+  var load = async function () { f.from = $('#pf1', body).value; f.to = $('#pf2', body).value; f.q = $('#pq', body).value; var rows = await call('posInvoices', f.from, f.to, f.q), live = rows.filter(function (r) { return r.status !== 'VOID'; }); $('#pl', body).innerHTML = table([{ h: 'Invoice', k: 'code' }, { h: 'Time', f: function (r) { return esc(String(r.created_at).slice(5, 16)); } }, { h: 'Table', k: 'table' }, { h: 'Paid by', f: function (r) { return esc(r.method_label) + (r.room_number ? ' ' + esc(r.room_number) : '') + (r.status === 'PART' ? ' <span class="badge bad">Owes ' + num(r.balance) + '</span>' : ''); } }, { h: 'By', k: 'by' }, { h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: '', f: function (r) { return (r.status === 'VOID' ? '<span class="badge bad">Voided</span> ' : '') + '<button class="btn small" data-v="' + r.id + '">Open</button>'; } }], rows, { empty: 'No invoices in this period.' }) + (rows.length ? '<p class="hint">Total of valid invoices: <b>' + num(live.reduce(function (s, r) { return s + r.total; }, 0)) + '</b></p>' : '');
+    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { posInvOpen(+b.dataset.v, load); }; });
   };
   $('#pg', body).onclick = load; $('#pq', body).onkeydown = function (e) { if (e.key === 'Enter') load(); }; load();
 }
