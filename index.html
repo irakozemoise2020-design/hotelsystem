@@ -373,10 +373,10 @@ function draw() {
 }
 /** The restaurant-style look (navy side menu, gold name, white top bar). Only for the hotel system. */
 function hxOn() { return !!(SET && SET.business_type === 'hotel'); }
-var IC_ = {'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>', 'userplus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>', 'key': '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>', 'calcheck': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>', 'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 'bed': '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>', 'landmark': '<path d="M3 22h18"/><path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7"/><path d="M12 2 20 7H4z"/>', 'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/>', 'brush': '<path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>', 'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', 'calc': '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/>', 'package': '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>', 'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>', 'clipcheck': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>', 'swap': '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>', 'cart': '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>', 'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 'shirt': '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>', 'chef': '<path d="M6 13.87A4 4 0 0 1 7.5 6.03 4 4 0 0 1 12 3a4 4 0 0 1 4.5 3.03A4 4 0 0 1 18 13.87V21H6Z"/><path d="M6 17h12"/>', 'briefcase': '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>', 'chart': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>', 'gear': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', 'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'printer': '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', 'check': '<path d="M20 6 9 17l-5-5"/>', 'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>', 'phone': '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', 'card': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>', 'clip': '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>', 'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', 'dot': '<circle cx="12" cy="12" r="2"/>', 'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>', 'glass': '<path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/>', 'trash': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'};
+var IC_ = {'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>', 'userplus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>', 'key': '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>', 'calcheck': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>', 'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 'bed': '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>', 'landmark': '<path d="M3 22h18"/><path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7"/><path d="M12 2 20 7H4z"/>', 'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/>', 'brush': '<path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>', 'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', 'calc': '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/>', 'package': '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>', 'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>', 'clipcheck': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>', 'swap': '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>', 'cart': '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>', 'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 'shirt': '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>', 'chef': '<path d="M6 13.87A4 4 0 0 1 7.5 6.03 4 4 0 0 1 12 3a4 4 0 0 1 4.5 3.03A4 4 0 0 1 18 13.87V21H6Z"/><path d="M6 17h12"/>', 'briefcase': '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>', 'chart': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>', 'gear': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', 'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 'printer': '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', 'check': '<path d="M20 6 9 17l-5-5"/>', 'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>', 'phone': '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', 'card': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>', 'clip': '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>', 'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', 'dot': '<circle cx="12" cy="12" r="2"/>', 'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>', 'glass': '<path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/>', 'trash': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 'truck': '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'};
 /** Professional line icons (one set, drawn in the colour of the text around them: white on the dark menu, black elsewhere). */
 function ic(n, sz, w) { sz = sz || 18; return '<svg class="ic" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC_[n] || IC_.dot) + '</svg>'; }
-var HX_ICON = { dashboard: 'dashboard', registration: 'userplus', assign: 'key', bookings: 'calcheck', calendar: 'calendar', rooms: 'bed', halls: 'landmark', guests: 'users', consumption: 'receipt', housekeeping: 'brush', restaurant: 'utensils', pos: 'calc', inventory: 'package', menustock: 'clipboard', stockops: 'swap', purchasing: 'cart', lostfound: 'search', laundry: 'shirt', food: 'chef', hr: 'briefcase', handover: 'clipcheck', reports: 'chart', admin: 'gear', messages: 'message' };
+var HX_ICON = { dashboard: 'dashboard', registration: 'userplus', assign: 'key', bookings: 'calcheck', calendar: 'calendar', rooms: 'bed', halls: 'landmark', guests: 'users', consumption: 'receipt', housekeeping: 'brush', restaurant: 'utensils', pos: 'calc', inventory: 'package', menustock: 'clipboard', stockops: 'swap', supply: 'truck', purchasing: 'cart', lostfound: 'search', laundry: 'shirt', food: 'chef', hr: 'briefcase', handover: 'clipcheck', reports: 'chart', admin: 'gear', messages: 'message' };
 function hxBrand() { return '<div class="brand">' + (SET.logo ? '<img src="' + esc(SET.logo) + '" alt="">' : '') + '<div class="bn">' + esc(SET.hotel_name) + '</div><div class="bt">' + esc(SET.tagline || 'Good Food Good Mood') + '</div></div>'; }
 function hxClock() {
   var tick = function () { var e = $('#hxclock'); if (!e) return; var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; e.textContent = p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + '  ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
@@ -471,6 +471,7 @@ function navPages() {
   if (has('DEPT_INVENTORY')) p.push(['inventory', 'Inventory']);
   if (has('MENU_STOCK')) p.push(['menustock', 'Menu stock']);
   if (has('DEPT_INVENTORY')) p.push(['stockops', 'Items out and counts']);
+  if (has('STOCK_BUY')) p.push(['supply', 'Suppliers']);
   if (has('PURCHASING') || has('PURCHASE_APPROVE') || has('FOOD_STORE')) p.push(['purchasing', 'Purchasing']);
   if (has('LOST_FOUND') || has('ASSIGN') || has('TODAY')) p.push(['lostfound', 'Lost and found']);
   if (has('LAUNDRY') || has('DEPT_INVENTORY')) p.push(['laundry', 'Laundry']);
@@ -1444,7 +1445,7 @@ PAGES.inventory = async function (el) {
 async function loadDeptInv(el, deptId) {
   var body = $('#invBody', el);
   var data = await call('deptInventory', deptId);
-  var showCost = data.total_value !== undefined, WO = ['Broken', 'Damaged', 'Lost', 'Stolen', 'Worn out', 'Stained', 'Expired', 'Sold', 'Other'];
+  var showCost = data.total_value !== undefined, WO = ['Broken', 'Damaged', 'Lost', 'Stolen', 'Worn out', 'Stained', 'Expired', 'Sold', 'Other', 'Spilled', 'Complimentary', 'Staff drink', 'Wrong order', 'Returned to supplier'];
   body.innerHTML = '<p class="hint">These are the items currently held by ' + esc(data.dept.name) + '.' + (showCost ? ' Value of everything here at cost: <b>' + money(data.total_value) + '</b>.' : '') + ' A <b>level</b> warns you when an item is at or below that number.</p>' +
     '<div class="bar"><button class="btn primary" id="addItem"' + nope('ITEM_EDIT') + '>Add new item</button><button class="btn" id="addStock"' + nope('STOCK_ADD') + '>Add stock</button></div>' +
     '<div class="card">' + table([
@@ -1922,8 +1923,102 @@ PAGES.menustock = async function (el) {
   };
   $('#ms', el).oninput = function () { q = this.value; draw1(); }; draw1();
 };
+/** PHASE 4: suppliers, deliveries, expiry, ledger. */
+function supEdit(s, done) {
+  s = s || {};
+  ask(s.id ? 'Supplier: ' + s.name : 'New supplier', [['name', 'Name', 'text', s.name], ['contact', 'Contact person', 'text', s.contact], ['phone', 'Phone', 'text', s.phone], ['email', 'Email', 'text', s.email], ['address', 'Address', 'text', s.address], ['tin', 'TIN (tax number)', 'text', s.tin], ['notes', 'Notes', 'text', s.notes]].concat(s.id ? [['active', 'Still used', 'check', Number(s.active) !== 0]] : []), function (g) {
+    return call('saveSupplier', { id: s.id, name: g('name'), contact: g('contact'), phone: g('phone'), email: g('email'), address: g('address'), tin: g('tin'), notes: g('notes'), active: s.id ? (g('active') ? 1 : 0) : undefined }).then(function () { toast('Supplier saved.'); done(); });
+  });
+}
+async function supPay(sup, rid, due, done) {
+  var ch = await call('buyChoices');
+  ask('Pay ' + sup.name, [['amount', 'Amount (' + (rid ? 'this delivery still needs ' : 'you owe ') + num(due) + ')', 'number', due], ['method', 'How', 'select', 'CASH', ch.methods], ['note', 'Note', 'text', '']], function (g) {
+    return call('paySupplier', { supplier_id: sup.id, receipt_id: rid || '', amount: g('amount'), method: g('method'), note: g('note') }).then(function () { toast('Payment saved.'); done(); });
+  }, 'Pay');
+}
+async function supStatement(id, done) {
+  var d = await call('supplierDetail', id);
+  var m = modal('Statement: ' + d.name, '<p class="hint">' + esc([d.phone, d.email, d.tin ? 'TIN ' + d.tin : ''].filter(String).join(' · ')) + '</p><p><b>Bought</b> ' + num(d.bought) + ' &nbsp; <b>Paid</b> ' + num(d.paid) + ' &nbsp; <b>You owe</b> ' + num(d.owed) + '</p>' +
+    table([{ h: 'When', k: 'at' }, { h: 'What', k: 'kind' }, { h: 'Details', k: 'ref' }, { h: 'Delivery', n: 1, f: function (r) { return r.debit ? num(r.debit) : ''; } }, { h: 'Paid', n: 1, f: function (r) { return r.credit ? num(r.credit) : ''; } }, { h: 'Balance', n: 1, f: function (r) { return num(r.balance); } }], d.statement, { empty: 'Nothing yet.' }),
+    [['Close'], ['Pay this supplier', function (mm, close) { if (!(d.owed > 0)) { toast('Nothing is owed to this supplier.', true); return false; } close(); supPay(d, 0, d.owed, done); return false; }, 'primary', true]]);
+}
+async function receiptView(id, done) {
+  var r = await call('receiptDetail', id);
+  var btn = [['Close']];
+  if (r.status === 'OK') {
+    if (r.due > 0) btn.push(['Pay for this delivery', function (mm, close) { close(); supPay({ id: r.supplier_id, name: r.supplier }, r.id, r.due, done); return false; }, 'primary', true]);
+    btn.push(['Cancel delivery', function (mm, close) { close(); ask('Cancel delivery #' + r.id, [['why', 'Why is it cancelled?', 'text', '']], function (g) { return call('voidReceipt', r.id, g('why')).then(function () { toast('Delivery cancelled. The stock was taken out again.'); done(); }); }, 'Cancel delivery'); return false; }, 'danger', true]);
+  }
+  modal('Delivery #' + r.id + (r.status === 'VOID' ? ' (cancelled)' : ''), '<p><b>' + esc(r.supplier) + '</b> · ' + esc(r.received_on) + (r.invoice_no ? ' · invoice ' + esc(r.invoice_no) : '') + ' · by ' + esc(r.by) + '</p>' + (r.status === 'VOID' ? '<p class="hint">Cancelled: ' + esc(r.void_reason) + '</p>' : '') +
+    table([{ h: 'Item', k: 'item' }, { h: 'Department', k: 'dept' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Price', n: 1, f: function (x) { return num(x.unit_cost); } }, { h: 'Total', n: 1, f: function (x) { return num(x.total); } }, { h: 'Expiry', k: 'expiry' }, { h: 'Batch', k: 'batch_no' }], r.lines) +
+    '<p><b>Total</b> ' + num(r.total) + ' &nbsp; <b>Paid</b> ' + num(r.paid) + ' &nbsp; <b>Still to pay</b> ' + num(r.status === 'OK' ? r.due : 0) + '</p>' +
+    (r.payments.length ? '<h4>Payments</h4>' + table([{ h: 'When', k: 'at' }, { h: 'Amount', n: 1, f: function (p) { return num(p.amount); } }, { h: 'How', k: 'method' }, { h: 'By', k: 'by' }, { h: '', f: function (p) { return p.status === 'VOID' ? 'cancelled' : '<button class="btn small" data-vp="' + p.id + '">Cancel payment</button>'; } }], r.payments) : ''), btn).el.querySelectorAll('[data-vp]').forEach(function (b) {
+    b.onclick = function () { ask('Cancel this payment', [['why', 'Why?', 'text', '']], function (g) { return call('voidSupplierPayment', +b.dataset.vp, g('why')).then(function () { toast('Payment cancelled.'); done(); }); }, 'Cancel payment'); };
+  });
+}
+async function receiveForm(done) {
+  var ch = await call('buyChoices'), sups = await call('suppliers');
+  if (!sups.length) return toast('Add a supplier first: open the Suppliers tab.', true);
+  if (!ch.items.length) return toast('There are no items yet. Add items in Inventory first.', true);
+  var io = '<option value="">Choose item...</option>' + ch.items.map(function (i) { return '<option value="' + i.id + '" data-c="' + i.cost + '">' + esc(i.name + ' (' + i.kind + ')') + '</option>'; }).join(''), st = ch.depts.filter(function (d) { return /store/i.test(d.name); })[0] || ch.depts[0];
+  var dopt = ch.depts.map(function (d) { return '<option value="' + d.id + '"' + (st && d.id === st.id ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('');
+  var row = '<tr class="rl"><td><select class="ri">' + io + '</select></td><td><select class="rd">' + dopt + '</select></td><td><input class="rq" type="number" min="1" step="1" style="width:70px"></td><td><input class="rp" type="number" min="0" step="any" style="width:90px"></td><td><input class="re" type="date" title="Expiry date (leave empty if none)"></td><td><input class="rb" style="width:80px" placeholder="batch"></td><td class="n rt">0</td></tr>';
+  var m = modal('Receive a delivery', fields([['s', 'Supplier', 'select', sups[0].id, sups.map(function (x) { return [x.id, x.name]; })], ['inv', 'Invoice number', 'text', ''], ['on', 'Delivery date', 'date', TODAY], ['paid', 'Paid now (0 if on credit)', 'number', 0], ['pm', 'Paid how', 'select', 'CASH', ch.methods], ['note', 'Note', 'text', '']]) +
+    '<table id="rl"><tr><th>Item</th><th>Goes to</th><th>Qty</th><th>Price each</th><th>Expiry</th><th>Batch</th><th class="n">Total</th></tr>' + row + row + row + '</table><p><button class="btn small" id="radd" type="button">+ Add a line</button> &nbsp; <b>Total: <span id="rtot">0</span></b></p><p class="hint">Leave a line empty to skip it. The price you type updates the average cost of the item. Expiry is optional but needed to get expiry warnings.</p>',
+    [['Cancel'], ['Receive', function (mm) {
+      var lines = [].slice.call(mm.querySelectorAll('tr.rl')).map(function (tr) { return { item_id: tr.querySelector('.ri').value, dept_id: tr.querySelector('.rd').value, qty: tr.querySelector('.rq').value, unit_cost: tr.querySelector('.rp').value, expiry: tr.querySelector('.re').value, batch_no: tr.querySelector('.rb').value }; }).filter(function (l) { return l.item_id || l.qty || l.unit_cost; });
+      return call('receiveStock', { supplier_id: +val(mm, 's'), invoice_no: val(mm, 'inv'), received_on: val(mm, 'on'), paid: val(mm, 'paid') || 0, method: val(mm, 'pm'), note: val(mm, 'note'), lines: lines }).then(function (r) { toast('Delivery saved: total ' + num(r.total) + '.'); done(); });
+    }, 'primary']]);
+  var tot = function () { var t = 0; m.el.querySelectorAll('tr.rl').forEach(function (tr) { var v = (+tr.querySelector('.rq').value || 0) * (+tr.querySelector('.rp').value || 0); tr.querySelector('.rt').textContent = v ? num(v) : '0'; t += v; }); $('#rtot', m.el).textContent = num(t); };
+  m.el.addEventListener('input', tot);
+  m.el.addEventListener('change', function (e) { if (e.target.classList.contains('ri')) { var o = e.target.selectedOptions[0], p = e.target.closest('tr').querySelector('.rp'); if (o && o.dataset.c && +o.dataset.c && !p.value) p.value = o.dataset.c; tot(); } });
+  $('#radd', m.el).onclick = function () { $('#rl', m.el).insertAdjacentHTML('beforeend', row); };
+}
+PAGES.supply = async function (el) {
+  var tabs = [['recv', 'Deliveries'], ['sup', 'Suppliers']], tab = pickTab('sy', tabs), back = function () { PAGES.supply(el); };
+  el.innerHTML = '<h2>Suppliers and deliveries</h2>' + tabBar(tabs, tab) + '<div id="sb"></div>'; el.querySelector('.tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { SUB.sy = b.dataset.t; back(); } };
+  var body = $('#sb', el);
+  if (tab === 'recv') {
+    var f = SUB.syf = SUB.syf || { st: 'OK' }, rows = await call('receiptList', { status: f.st });
+    body.innerHTML = '<div class="bar">' + statusFilter('sst', f.st, [['OK', 'Received'], ['VOID', 'Cancelled'], ['ALL', 'All']]) + '<span style="flex:1"></span><button class="btn primary" id="nr">Receive a delivery</button></div><div class="card">' +
+      table([{ h: '#', k: 'id' }, { h: 'Date', k: 'received_on' }, { h: 'Supplier', k: 'supplier' }, { h: 'Invoice', k: 'invoice_no' }, { h: 'Total', n: 1, f: function (r) { return num(r.total); } }, { h: 'Paid', n: 1, f: function (r) { return num(r.paid); } }, { h: 'To pay', n: 1, f: function (r) { return r.status === 'OK' ? num(r.due) : ''; } }, { h: 'By', k: 'by' }, { h: '', f: function (r) { return '<button class="btn small" data-v="' + r.id + '">' + (r.status === 'VOID' ? 'View (cancelled)' : 'Open') + '</button>'; } }], rows, { empty: 'No deliveries yet. Press Receive a delivery when goods arrive.' }) + '</div>';
+    $('#sst', el).onchange = function () { f.st = $('#sst', el).value; back(); };
+    $('#nr', el).onclick = function () { receiveForm(back); };
+    body.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { receiptView(+b.dataset.v, back); }; });
+  } else {
+    var all = !!SUB.syall, sups = await call('suppliers', all);
+    body.innerHTML = '<div class="bar"><label><input type="checkbox" id="sall"' + (all ? ' checked' : '') + '> show switched-off suppliers</label><span style="flex:1"></span><button class="btn primary" id="ns">Add supplier</button></div><div class="card">' +
+      table([{ h: 'Supplier', f: function (s) { return esc(s.name) + (s.active ? '' : ' <span class="hint">(off)</span>'); } }, { h: 'Phone', k: 'phone' }, { h: 'Bought', n: 1, f: function (s) { return num(s.bought); } }, { h: 'Paid', n: 1, f: function (s) { return num(s.paid); } }, { h: 'You owe', n: 1, f: function (s) { return s.owed > 0 ? '<b>' + num(s.owed) + '</b>' : num(s.owed); } }, { h: 'Last delivery', k: 'last' }, { h: '', f: function (s) { return '<button class="btn small" data-st="' + s.id + '">Statement</button> <button class="btn small" data-ed="' + s.id + '">Edit</button>'; } }], sups, { empty: 'No suppliers yet. Add the first one.' }) + '</div>';
+    $('#sall', el).onchange = function () { SUB.syall = $('#sall', el).checked; back(); };
+    $('#ns', el).onclick = function () { supEdit(null, back); };
+    body.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { supStatement(+b.dataset.st, back); }; });
+    body.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { supEdit(sups.filter(function (x) { return x.id === +b.dataset.ed; })[0], back); }; });
+  }
+};
+/** Expiry and ledger tabs of the stock page. */
+async function expiryTab(body) {
+  var days = SUB.exd = SUB.exd || 30, r = await call('invExpiry', { days: days }), val2 = r.rows.length && r.rows[0].value !== undefined;
+  body.innerHTML = '<div class="bar"><label>Warn for the next <select id="exd">' + [7, 14, 30, 60, 90].map(function (d) { return '<option' + (d === days ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select> days</label><span style="flex:1"></span><span><b>' + r.expired + '</b> expired · <b>' + r.soon + '</b> expiring soon</span></div>' +
+    '<p class="hint">Dates come from deliveries you receive with an expiry date. The system assumes the oldest delivery is used first, so what is on the shelf now is taken to be the newest deliveries. Take expired items out with Remove stock (reason Expired).</p><div class="card">' +
+    table([{ h: 'Item', k: 'item' }, { h: 'Qty', n: 1, k: 'qty' }, { h: 'Expiry', k: 'expiry' }, { h: 'Days left', n: 1, f: function (x) { return x.days < 0 ? '<b style="color:#b00020">' + x.days + '</b>' : x.days <= 7 ? '<b>' + x.days + '</b>' : x.days; } }, { h: 'Status', f: function (x) { return '<b' + (x.status === 'Expired' ? ' style="color:#b00020"' : '') + '>' + x.status + '</b>'; } }, { h: 'Held in', k: 'held_in' }, { h: 'Supplier', k: 'supplier' }, { h: 'Batch', k: 'batch_no' }].concat(val2 ? [{ h: 'Value', n: 1, f: function (x) { return num(x.value); } }] : []), r.rows, { empty: 'Nothing expired and nothing expiring in this time.' }) + '</div>';
+  $('#exd', body).onchange = function () { SUB.exd = +$('#exd', body).value; expiryTab(body); };
+}
+async function ledgerTab(body, depts) {
+  var its = await call('ledgerItems'), f = SUB.ledf = SUB.ledf || { item: '', dept: '', from: TODAY.slice(0, 8) + '01', to: TODAY };
+  if (!f.item && its.length) f.item = its[0].id;
+  body.innerHTML = '<div class="bar"><select id="li">' + its.map(function (i) { return '<option value="' + i.id + '"' + (String(i.id) === String(f.item) ? ' selected' : '') + '>' + esc(i.name + ' (' + i.kind + ')') + '</option>'; }).join('') + '</select><select id="ld"><option value="">All my departments</option>' + depts.map(function (d) { return '<option value="' + d.id + '"' + (String(d.id) === String(f.dept) ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select><label>From <input type="date" id="lf" value="' + f.from + '"></label><label>To <input type="date" id="lt" value="' + f.to + '"></label><button class="btn" id="lg">Show</button><button class="btn" id="lc">Excel (CSV)</button></div><div id="lo"></div>';
+  var run = async function () {
+    f.item = $('#li', body).value; f.dept = $('#ld', body).value; f.from = $('#lf', body).value; f.to = $('#lt', body).value; if (!f.item) return;
+    var r = await call('stockCard', { item_id: +f.item, dept_id: +f.dept || 0, from: f.from, to: f.to }); body._r = r;
+    $('#lo', body).innerHTML = '<p><b>' + esc(r.item) + '</b> · opening <b>' + r.opening + '</b> · in <b>' + r.qty_in + '</b> · out <b>' + r.qty_out + '</b> · closing <b>' + r.closing + '</b> · in stock now <b>' + r.now + '</b>' + (r.value !== undefined ? ' · value now <b>' + num(r.value) + '</b>' : '') + '</p>' +
+      (r.since ? '<p class="hint">Detailed records start on ' + esc(r.since) + '. Older movements are inside the opening figure.</p>' : '<p class="hint">No movements recorded yet for this item.</p>') + '<div class="card">' +
+      table([{ h: 'When', k: 'at' }, { h: 'Department', k: 'dept' }, { h: 'What', k: 'type' }, { h: 'In', n: 1, f: function (x) { return x.qty_in || ''; } }, { h: 'Out', n: 1, f: function (x) { return x.qty_out || ''; } }, { h: 'Balance', n: 1, k: 'balance' }, { h: 'By', k: 'by' }, { h: 'Note', k: 'note' }], r.rows, { empty: 'No movements in this period.' }) + '</div>';
+  };
+  $('#lg', body).onclick = run; $('#lc', body).onclick = function () { if (body._r) csv('stock-ledger', [{ h: 'When', k: 'at' }, { h: 'Department', k: 'dept' }, { h: 'What', k: 'type' }, { h: 'In', k: 'qty_in' }, { h: 'Out', k: 'qty_out' }, { h: 'Balance', k: 'balance' }, { h: 'By', k: 'by' }, { h: 'Note', k: 'note' }], body._r.rows); };
+  await run();
+}
 PAGES.stockops = async function (el) {
-  var tabs = [['out', 'Items out'], ['low', 'Low stock'], ['count', 'Stock count'], ['hist', 'Past counts'], ['val', 'Values and write-offs']].filter(function (t) { return (t[0] !== 'count' || has('STOCK_COUNT')) && (t[0] !== 'val' || has('ITEM_VALUE')); }), tab = pickTab('so', tabs), back = function () { PAGES.stockops(el); };
+  var tabs = [['out', 'Items out'], ['low', 'Low stock'], ['exp', 'Expiry dates'], ['led', 'Ledger'], ['count', 'Stock count'], ['hist', 'Past counts'], ['val', 'Values and write-offs']].filter(function (t) { return (t[0] !== 'count' || has('STOCK_COUNT')) && (t[0] !== 'val' || has('ITEM_VALUE')); }), tab = pickTab('so', tabs), back = function () { PAGES.stockops(el); };
   el.innerHTML = '<h2>Items out and stock counts</h2>' + tabBar(tabs, tab) + '<div id="sb"></div>'; el.querySelector('.tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) { SUB.so = b.dataset.t; back(); } };
   var body = $('#sb', el), depts = await call('myDepartments');
   var deptOpts = depts.map(function (d) { return [d.id, d.name]; });
@@ -1939,12 +2034,16 @@ PAGES.stockops = async function (el) {
       $('#f_d', m.el).onchange = load; load();
     };
     body.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = async function () { var r = rows.filter(function (x) { return x.id === +b.dataset.r; })[0]; ask('Came back: ' + r.item + ' (' + r.out + ' still out)', [['b', 'Came back', 'number', r.out], ['l', 'Lost or damaged', 'number', 0], ['t', 'Put back in (for take-outs)', 'select', r.from_dept_id, deptOpts], ['n', 'Note', 'text']], function (g) { return call('issueReturn', r.id, g('b'), g('l'), +g('t'), g('n')).then(back); }, 'Save'); }; });
+  } else if (tab === 'exp') {
+    await expiryTab(body);
+  } else if (tab === 'led') {
+    await ledgerTab(body, depts);
   } else if (tab === 'low') {
     var lw = await call('invLow');
     body.innerHTML = '<p class="hint">Items that are at or below the level set for their department. Set a level with the <b>Level</b> button in Inventory.</p><div class="card">' + table([{ h: 'Department', k: 'dept' }, { h: 'Item', k: 'item' }, { h: 'Kind', k: 'kind' }, { h: 'Have', n: 1, k: 'qty' }, { h: 'Level', n: 1, k: 'min' }, { h: 'Needed to reach the level', n: 1, k: 'short' }, { h: '', f: function (r) { return r.empty ? pillL('CANCELLED', 'Finished') : pillL('PENDING', 'Low'); } }], lw, { empty: 'Nothing is low. Good.' }) + '</div>';
   } else if (tab === 'val') {
     var vf = SUB.ivf = SUB.ivf || { rep: 'invwriteoff', from: TODAY.slice(0, 8) + '01', to: TODAY };
-    body.innerHTML = '<div class="bar"><select id="vr"><option value="invvalue">What the hotel holds (value today)</option><option value="invwriteoff">Written off, lost and damaged</option></select><label>From <input type="date" id="vf1" value="' + vf.from + '"></label><label>To <input type="date" id="vf2" value="' + vf.to + '"></label><button class="btn primary" id="vg">Show</button></div><div id="out"></div>';
+    body.innerHTML = '<div class="bar"><select id="vr"><option value="invvalue">What the hotel holds (value today)</option><option value="invwriteoff">Written off, lost and damaged</option><option value="invmoves">Stock movement summary (opening, added, sold, closing)</option><option value="invexpiry">Expired and expiring items</option></select><label>From <input type="date" id="vf1" value="' + vf.from + '"></label><label>To <input type="date" id="vf2" value="' + vf.to + '"></label><button class="btn primary" id="vg">Show</button></div><div id="out"></div>';
     $('#vr', el).value = vf.rep;
     var lv2 = async function () { vf.rep = $('#vr', el).value; vf.from = $('#vf1', el).value; vf.to = $('#vf2', el).value; GR = await call('reportRun', vf.rep, vf.from, vf.to); renderGeneric(body, vf); };
     $('#vg', el).onclick = lv2; await lv2();
@@ -3188,22 +3287,61 @@ async function rcpBlob(items) {
   var H = layout(false); c.width = W * S; c.height = H * S; x = c.getContext('2d'); x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); layout(true);
   return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('The picture could not be made.')); }, 'image/png'); });
 }
-/** Phone: opens the share sheet with the picture (WhatsApp is in it). Computer: copies the picture and saves it, then offers to open the WhatsApp chat. */
+/** Copy a picture to the clipboard in as many browsers as possible. Call it straight from the click (before any await): Safari and Firefox only allow it then.
+ *  1) the modern way with the picture still being drawn (a promise): Chrome, Edge, Safari, Firefox 127+;
+ *  2) the same with the finished picture (older Chrome / Edge);
+ *  3) the old "select and copy" way (older Firefox and others, not always reliable).
+ *  Resolves 'api' (copied), 'old' (tried the old way, cannot be sure) or '' (not possible here). */
+function rcpCopy(src) {
+  var p = Promise.resolve(src), api = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem), first = null;
+  if (api) { try { first = navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); } catch (e) { first = null; } }
+  return Promise.resolve(first).then(function () { return first ? 'api' : ''; }, function () { return ''; }).then(function (ok) {
+    if (ok) return ok;
+    return p.then(function (bl) {
+      var old = function () { return rcpCopyOld(bl).then(function (v) { return v ? 'old' : ''; }); };
+      if (!api) return old();
+      try { return navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]).then(function () { return 'api'; }, old); } catch (e) { return old(); }
+    }, function () { return ''; });
+  });
+}
+function rcpCopyOld(bl) {
+  return new Promise(function (res) {
+    try {
+      var rd = new FileReader(); rd.onerror = function () { res(false); };
+      rd.onload = function () {
+        var box = document.createElement('div'); box.contentEditable = 'true'; box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden'; var im = document.createElement('img'); im.alt = ''; box.appendChild(im); document.body.appendChild(box);
+        var done = function (v) { try { window.getSelection().removeAllRanges(); } catch (e) { } box.remove(); res(v); };
+        var go = function () { try { box.focus(); var r = document.createRange(); r.selectNode(im); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); done(!!document.execCommand('copy')); } catch (e) { done(false); } };
+        im.onload = go; im.onerror = function () { done(false); }; im.src = rd.result;
+      };
+      rd.readAsDataURL(bl);
+    } catch (e) { res(false); }
+  });
+}
+function rcpDownload(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000); }
+/** Phone: opens the share sheet with the picture (WhatsApp is in it). Computer: copies the picture and saves it, shows it, then offers to open the WhatsApp chat.
+ *  Works in Chrome, Edge, Safari, Firefox and the phone browsers: when a browser cannot copy by itself, the window shows the picture with a Copy picture button, a Download button and the right-click / long-press way. */
 async function rcpShare(items, name, text, phone, pre) {
   var canFiles = false; try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], name, { type: 'image/png' })] })); } catch (e) { canFiles = false; }
   var phoneDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
   if (canFiles && phone && !phoneDevice) canFiles = false;      // on a computer with a client phone: skip the Windows/Mac share sheet, open the client's chat directly
   var w = (!canFiles && phone) ? window.open('about:blank', '_blank') : null;      // opened by the click itself, so the browser allows it
-  var blob; try { blob = await (pre || rcpBlob(items)); } catch (e) { if (w) { try { w.close(); } catch (x) { } } toast('The picture could not be made.', true); return; }
+  var blobP = pre || rcpBlob(items), copyP = canFiles ? null : rcpCopy(blobP);       // the copy starts now, inside the click
+  var blob; try { blob = await blobP; } catch (e) { if (w) { try { w.close(); } catch (x) { } } toast('The picture could not be made.', true); return; }
   var file = new File([blob], name, { type: 'image/png' });
   if (canFiles) {
     try { await navigator.share({ files: [file], title: text, text: text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    copyP = rcpCopy(blob);
   }
-  var copied = false; try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } } catch (e) { copied = false; }
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  var copied = await copyP; rcpDownload(blob, name);
   var opened = false; if (w && !w.closed) { try { w.location.href = 'https://wa.me/' + phone; opened = true; } catch (e) { opened = false; } }
-  var btns = [['Close']]; if (phone && !opened) btns.push(['Open WhatsApp chat', function () { window.open('https://wa.me/' + phone, '_blank', 'noopener'); return false; }, 'primary', 1]);
-  modal('Receipt picture ready', '<p>The picture was saved as <b>' + esc(name) + '</b>' + (copied ? ' and copied.' : '.') + '</p><p>' + (opened ? 'The client\'s WhatsApp chat was opened in a new tab. Click in the message box, ' : phone ? 'Press <b>Open WhatsApp chat</b>, then ' : 'In WhatsApp, ') + (copied ? 'paste the picture with <b>Ctrl+V</b> (or attach the saved file)' : 'attach the saved file') + ' and press Send.</p>', btns, true);
+  var url = URL.createObjectURL(blob), mac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent || ''), paste = mac ? 'Cmd+V' : 'Ctrl+V';
+  var lead = copied === 'api' ? 'The picture was <b>copied</b> and also saved as <b>' + esc(name) + '</b>.' : copied === 'old' ? 'The picture was saved as <b>' + esc(name) + '</b> and I tried to copy it, but your browser may not have kept the copy.' : 'The picture was saved as <b>' + esc(name) + '</b>. Your browser does not let this page copy a picture by itself.';
+  var how = (opened ? 'The client\'s WhatsApp chat was opened in a new tab. Click in the message box, ' : phone ? 'Press <b>Open WhatsApp chat</b>, then ' : 'In WhatsApp, ') + (copied === 'api' ? 'paste with <b>' + paste + '</b>' : 'paste with <b>' + paste + '</b> if the copy worked, otherwise attach the saved file (paperclip)') + ' and press Send.';
+  var btns = [['Close'], ['Copy picture', function (mm) { return rcpCopy(blob).then(function (v) { toast(v === 'api' ? 'Picture copied.' : v ? 'Tried to copy. If paste does nothing, use Download.' : 'This browser cannot copy it. Use Download, or right-click / long-press the picture and choose Copy image.', !v); return false; }); }, '', 1], ['Download picture', function () { rcpDownload(blob, name); return false; }, '', 1]];
+  if (phone && !opened) btns.push(['Open WhatsApp chat', function () { window.open('https://wa.me/' + phone, '_blank', 'noopener'); return false; }, 'primary', 1]);
+  modal('Receipt picture ready', '<p>' + lead + '</p><p>' + how + '</p><div style="text-align:center;margin:8px 0"><img src="' + url + '" alt="Receipt picture" style="max-width:100%;max-height:46vh;border:1px solid var(--line);border-radius:8px;background:#fff"></div><p class="hint">No luck? Right-click the picture (or press and hold on a phone) and choose <b>Copy image</b> or <b>Save image</b>.</p>', btns, true);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 30 * 60 * 1000);
 }
 /** Starts drawing the receipt picture as soon as the receipt opens, so the Send button answers at once (phones need the share to start straight from the tap). */
 function rcpPre(v, itemsFn) { try { v._pic = rcpBlob(itemsFn(v)); v._pic.catch(function () { }); } catch (e) { v._pic = null; } return v; }
