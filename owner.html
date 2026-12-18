@@ -106,13 +106,13 @@ async function draw() {
   try { DATA = await owner('ownerList'); } catch (e) { if (TOKEN) toast(e.message, true); return; }
   var cs = DATA.clients, behind = cs.filter(function (c) { return c.schema_version < c.latest_version; }).length, all = cs.length, on = cs.filter(function (c) { return !c.blocked; }).length, soon = cs.filter(function (c) { return c.level === 'soon'; }).length, grace = cs.filter(function (c) { return c.level === 'grace'; }).length, off = cs.filter(function (c) { return c.blocked; }).length;
   var total = cs.reduce(function (s, c) { return s + c.paid_total; }, 0);
-  $('#app').innerHTML = '<header><h1>Owner console</h1><button id="ps">My details</button><button id="rf">Refresh</button><button id="so">Sign out</button></header><main>' +
+  $('#app').innerHTML = '<header><h1>Owner console</h1><button id="bt">Branch totals</button><button id="ps">My details</button><button id="rf">Refresh</button><button id="so">Sign out</button></header><main>' +
     (DATA.restricted ? '<p class="hint" style="margin:0 0 10px">This system hosts only: <b>' + DATA.types.map(function (k) { return esc(TYPE_NAMES[k] || k); }).join(', ') + '</b>. Other kinds of business live on their own system.</p>' : '') +
     '<div class="kpis"><div class="kpi"><span>Clients</span><b>' + all + '</b></div><div class="kpi"><span>Running</span><b>' + on + '</b></div><div class="kpi"><span>Due within 7 days</span><b>' + soon + '</b></div><div class="kpi"><span>In grace period</span><b>' + grace + '</b></div><div class="kpi"><span>Switched off</span><b>' + off + '</b></div><div class="kpi"><span>Payments recorded</span><b>' + num(total) + '</b></div><div class="kpi"><span>Waiting for upgrade</span><b>' + behind + '</b></div></div>' +
     '<div class="bar"><input id="q" placeholder="Search name or code" value="' + esc(Q) + '"><span class="chips" id="ch">' + [['all', 'All'], ['attention', 'Needs attention'], ['off', 'Switched off']].map(function (f) { return '<button data-f="' + f[0] + '" class="' + (FILTER === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join(' ') + '</span><select id="tf" style="width:auto"><option value="">All business types</option>' + Object.keys(TYPE_LOOK).map(function (k) { var n = DATA.clients.filter(function (c) { return c.type === k; }).length; return n ? '<option value="' + k + '"' + (TYPEF === k ? ' selected' : '') + '>' + TYPE_LOOK[k][0] + ' (' + n + ')</option>' : ''; }).join('') + '</select><span style="flex:1"></span>' + (behind ? '<button id="up" class="danger">Upgrade ' + behind + ' client(s)</button>' : '<button id="up">Check for upgrades</button>') + '<button class="primary" id="nc">New client</button></div>' +
     '<div class="card tbl" id="list"></div></main>';
   $('#so').onclick = function () { TOKEN = null; try { sessionStorage.removeItem('owner_token'); } catch (e) {} draw(); };
-  $('#rf').onclick = draw; $('#nc').onclick = newClient; $('#up').onclick = upgradeAll; $('#ps').onclick = providerForm;
+  $('#rf').onclick = draw; $('#nc').onclick = newClient; $('#up').onclick = upgradeAll; $('#ps').onclick = providerForm; $('#bt').onclick = branchTotals;
   $('#q').oninput = function () { Q = this.value; paint(); }; $('#tf').onchange = function () { TYPEF = this.value; paint(); }; $('#ch').onclick = function (e) { var b = e.target.closest('button'); if (b) { FILTER = b.dataset.f; draw(); } };
   paint();
 }
@@ -177,6 +177,18 @@ function exportData(c) {
   act(owner('ownerExport', c.id), function (r) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 1)], { type: 'application/json' })); a.download = c.code + '-data-' + (r.exported_at || '').slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); toast('Download started. Passwords are not included.');
   });
+}
+function branchTotals() {
+  var to = new Date().toISOString().slice(0, 10), from = to.slice(0, 8) + '01';
+  var show = function (d) {
+    return owner('ownerBranches', val(d, 'bf'), val(d, 'bt2')).then(function (r) {
+      var rows = r.rows, tin = rows.reduce(function (s, x) { return s + x.money_in; }, 0), tout = rows.reduce(function (s, x) { return s + x.money_out; }, 0);
+      $('#bres', d).innerHTML = '<table><tr><th>Branch</th><th>Money received</th><th>Money paid out</th><th>Difference</th><th>Restaurant invoices</th></tr>' + rows.map(function (x) { return '<tr><td>' + esc(x.name) + ' <span class="hint">' + esc(x.code) + (x.status !== 'active' ? ' (' + esc(x.status) + ')' : '') + '</span>' + (x.error ? '<br><span class="hint" style="color:#b42318">' + esc(x.error) + '</span>' : '') + '</td><td>' + num(x.money_in) + '</td><td>' + num(x.money_out) + '</td><td><b>' + num(x.money_in - x.money_out) + '</b></td><td>' + num(x.rest_invoices) + '</td></tr>'; }).join('') + '<tr><td><b>All branches</b></td><td><b>' + num(tin) + '</b></td><td><b>' + num(tout) + '</b></td><td><b>' + num(tin - tout) + '</b></td><td></td></tr></table>' + (rows.length ? '' : '<p class="hint">No hotel-type client yet. Create each branch as its own client of type Hotel.</p>');
+      return false;
+    });
+  };
+  dialog('<h3>Branch totals</h3><p class="hint">Each branch is its own client of type Hotel. Money received = rooms, halls and restaurant/bar (after refunds); paid out = expenses (incl. salaries) and supplier payments. Same rules as the Finance screen of each branch.</p><div class="row2"><label>From<input type="date" id="bf" value="' + from + '"></label><label>To<input type="date" id="bt2" value="' + to + '"></label></div><div id="bres"></div>',
+    [['Close'], ['Show', show, 'primary']], function (d) { show(d); });
 }
 function providerForm() {
   var p = DATA.provider || {};
